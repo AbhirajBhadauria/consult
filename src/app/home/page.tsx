@@ -1,4 +1,4 @@
-
+import QuestionFeed from "@/components/QuestionFeed";
 "use client";
 
 import Link from "next/link";
