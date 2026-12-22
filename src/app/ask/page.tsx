@@ -1,5 +1,6 @@
-
 "use client";
+import PrivacyMask from "@/components/PrivacyMask";
+
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
