@@ -1,0 +1,11 @@
+import { Router } from "express";
+import { aiHandler } from "../middleware/ai.js";
+import { improve } from "../controllers/improve.controller.js";
+import { mask } from "../controllers/mask.controller.js";
+import { summary } from "../controllers/summary.controller.js";
+import { transcribe } from "../controllers/transcribe.controller.js";
+export const aiRoutes = Router();
+aiRoutes.post("/improve", aiHandler(improve));
+aiRoutes.post("/mask", aiHandler(mask));
+aiRoutes.post("/summary", aiHandler(summary));
+aiRoutes.post("/transcribe", aiHandler(transcribe));
