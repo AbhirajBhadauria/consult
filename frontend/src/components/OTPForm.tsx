@@ -122,8 +122,8 @@ export default function OTPForm({
     setError("");
     setSuccess("");
 
-    if (!/^[0-9]{6}$/.test(otp)) {
-      setError("Enter a valid 6-digit OTP.");
+    if (!/^[0-9]{8}$/.test(otp)) {
+      setError("Enter a valid 8-digit OTP.");
       return;
     }
 
@@ -310,11 +310,11 @@ export default function OTPForm({
                     setOtp(
                       event.target.value
                         .replace(/\D/g, "")
-                        .slice(0, 6)
+                        .slice(0, 8)
                     )
                   }
-                  placeholder="000000"
-                  maxLength={6}
+                  placeholder="00000000"
+                  maxLength={8}
                   required
                   disabled={loading}
                   className="w-full rounded-xl border border-gray-300 bg-[#f5f7f3] px-4 py-4 text-center text-3xl font-bold tracking-widest text-[#183c35] outline-none focus:border-[#34785a]"
@@ -324,7 +324,7 @@ export default function OTPForm({
 
               <button
                 type="submit"
-                disabled={loading || otp.length !== 6}
+                disabled={loading || otp.length !== 8}
                 className="w-full rounded-xl bg-[#183c35] py-3.5 text-sm font-semibold text-white hover:bg-[#28594c] disabled:opacity-50"
               >
                 {loading
