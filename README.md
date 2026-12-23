@@ -94,3 +94,31 @@ cd ../frontend && npm ci && npm run build
 ```
 
 The gateway test uses a mock upstream, so it sends no real emails or AI requests. Live SQL smoke testing checks the core backend with rollback-only synthetic accounts. Test real OTP delivery, actual AI responses, evidence uploads, browser microphone permissions and WhatsApp provider delivery on a configured deployment before inviting customers.
+
+## Responsive community UI
+
+The React frontend uses shared components in `frontend/src/ui` and React Router.
+Its design uses a neutral, text-first palette, muted teal accents, adaptive desktop
+sidebar / mobile bottom navigation, and persistent light, dark or system appearance.
+
+The client workflow is implemented as email-only signup/recovery, business
+onboarding, the home and matched-question feeds, a three-step question submission
+(similar discussions and explicit server-generated masking approval), discussion
+and answer management, searchable library, profile, notifications, playbooks,
+public knowledge and administrator screens. No phone verification is required.
+Bookmarks are saved locally per account/device; backend-generated data is not
+replaced by sample posts.
+
+Run the backend and frontend using the setup steps above, then open the frontend URL.
+Check the production bundle with `cd frontend && npm run build`. Run `npm run test:ui` in the frontend directory for 15 non-interactive screen-render checks.
+
+### Browser acceptance checklist
+
+- Create a test seller by email OTP; set password and complete onboarding.
+- Visit Home and Answer, use sorting and marketplace filters, and open a question.
+- Ask a question, inspect similar discussions, generate a privacy preview, approve it and publish.
+- Sign in as a different seller to post and vote on an answer. Sign in as the question owner to accept it.
+- Browse the library, use search and all filters, and bookmark/unbookmark a thread.
+- Check profile editing, evidence upload, notifications and administrator access (admin account only).
+- At a desktop width and a mobile width, check navigation, text wrapping, dark mode, theme persistence and keyboard focus.
+- Test live email delivery and any AI/WhatsApp features after configuring the relevant provider credentials.
