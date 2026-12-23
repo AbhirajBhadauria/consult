@@ -1,1441 +1,1118 @@
-import QuestionFeed from "@/components/QuestionFeed";
 "use client";
+import NotificationBell from "@/components/NotificationBell";
 
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import PageShell from "@/components/PageShell";
-import { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
 
 import {
-  ArrowRight,
-  ArrowUp,
-  ArrowUpRight,
-  Bookmark,
+  Home,
   BookOpen,
-  Check,
-  ChevronDown,
-  CircleHelp,
-  Filter,
-  Flame,
-  Globe,
-  LayoutGrid,
-  MessageSquare,
-  Plus,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  TrendingUp,
   Users,
+  UserRound,
+  MessageSquare,
+  ArrowRight,
+  Plus,
+  LogOut,
+  LoaderCircle,
+  CircleAlert,
+  ShieldCheck,
+  Settings,
+  Menu,
   X,
+  Lightbulb,
 } from "lucide-react";
 
-/* ========================================
-   SAMPLE COMMUNITY DATA
-======================================== */
+import { supabase } from "@/lib/supabase";
+import MatchedQuestions from "@/components/MatchedQuestions";
 
-const questions = [
-  {
-    id: 1,
-    platform: "Meesho",
-    topic: "Shipping & RTO",
-    question: "How can I reduce my high RTO rate?",
-    description:
-      "My return-to-origin rate is increasing despite confirming orders with customers. What strategies have worked for other sellers?",
-    seller: "Fashion seller",
-    location: "Rajasthan",
-    answers: 4,
-    votes: 24,
-    time: "2 hours ago",
-    initials: "FS",
-    trending: true,
-  },
-  {
-    id: 2,
-    platform: "Amazon",
-    topic: "Advertising",
-    question: "How can I reduce my advertising costs?",
-    description:
-      "My advertising expenses are increasing every month. Looking for practical ways to improve ROAS without reducing sales.",
-    seller: "Electronics seller",
-    location: "Maharashtra",
-    answers: 7,
-    votes: 38,
-    time: "4 hours ago",
-    initials: "ES",
-    trending: true,
-  },
-  {
-    id: 3,
-    platform: "Flipkart",
-    topic: "Pricing",
-    question: "How should I price my new products?",
-    description:
-      "I am launching a new product category. How do experienced sellers balance competitive pricing and healthy profit margins?",
-    seller: "Home products seller",
-    location: "Delhi",
-    answers: 3,
-    votes: 16,
-    time: "6 hours ago",
-    initials: "HS",
-    trending: false,
-  },
-  {
-    id: 4,
-    platform: "Meesho",
-    topic: "Product Listings",
-    question: "How can I improve my product visibility?",
-    description:
-      "My products are getting very few impressions. Should I focus on better images, keywords or product pricing?",
-    seller: "Accessories seller",
-    location: "Gujarat",
-    answers: 5,
-    votes: 19,
-    time: "8 hours ago",
-    initials: "AS",
-    trending: false,
-  },
-  {
-    id: 5,
-    platform: "Amazon",
-    topic: "Inventory",
-    question: "How do you manage slow-moving inventory?",
-    description:
-      "Some of my products have been sitting in inventory for months. What is the best way to clear stock without major losses?",
-    seller: "Lifestyle seller",
-    location: "Karnataka",
-    answers: 8,
-    votes: 31,
-    time: "1 day ago",
-    initials: "LS",
-    trending: true,
-  },
-  {
-    id: 6,
-    platform: "Flipkart",
-    topic: "Growth",
-    question: "When should I expand to another marketplace?",
-    description:
-      "My current store is performing consistently. I want to understand when it makes sense to start selling on multiple platforms.",
-    seller: "Beauty seller",
-    location: "Punjab",
-    answers: 0,
-    votes: 12,
-    time: "1 day ago",
-    initials: "BS",
-    trending: false,
-  },
-];
+type Feed = "to_answer" | "like_you";
 
-const platforms = [
-  "All Platforms",
-  "Meesho",
-  "Amazon",
-  "Flipkart",
-];
-
-const topics = [
-  "All Topics",
-  "Shipping & RTO",
-  "Advertising",
-  "Pricing",
-  "Product Listings",
-  "Inventory",
-  "Growth",
-];
-
-const platformColors: Record<string, string> = {
-  Meesho: "bg-[#fce7f3] text-[#9d174d]",
-  Amazon: "bg-[#fff0d5] text-[#92400e]",
-  Flipkart: "bg-[#e0eaff] text-[#1e40af]",
+type Profile = {
+  full_name: string | null;
+  public_name: string | null;
+  anonymous_name: string | null;
+  default_identity: string | null;
+  business_name: string | null;
+  platform: string | null;
+  category: string | null;
+  monthly_orders: string | null;
 };
 
-const trendingTopics = [
+const navigation = [
   {
-    name: "Shipping & RTO",
-    icon: "📦",
+    label: "Community",
+    href: "/home",
+    icon: Home,
   },
   {
-    name: "Advertising",
-    icon: "📈",
+    label: "Discover",
+    href: "/matching",
+    icon: Users,
   },
   {
-    name: "Pricing",
-    icon: "₹",
+    label: "Knowledge Library",
+    href: "/library",
+    icon: BookOpen,
   },
   {
-    name: "Product Listings",
-    icon: "🛍",
-  },
-  {
-    name: "Inventory",
-    icon: "📋",
+    label: "My Profile",
+    href: "/onboarding",
+    icon: UserRound,
   },
 ];
 
-/* ========================================
-   DASHBOARD COMPONENT
-======================================== */
+const tabs = [
+  {
+    value: "to_answer" as const,
+    label: "To Answer",
+    icon: MessageSquare,
+  },
+  {
+    value: "like_you" as const,
+    label: "Like You",
+    icon: Users,
+  },
+];
 
-export default function Dashboard() {
-  const [activeTab, setActiveTab] = useState("To Answer");
-  const [search, setSearch] = useState("");
-  const [platform, setPlatform] = useState("All Platforms");
-  const [topic, setTopic] = useState("All Topics");
-  const [sort, setSort] = useState("Latest");
+const cardClass =
+  "rounded-xl border border-[#dce4d8] bg-white p-3";
 
-  const [saved, setSaved] = useState<number[]>([]);
-  const [upvoted, setUpvoted] = useState<number[]>([]);
-
-  const [showFilters, setShowFilters] = useState(false);
-
-  const [notification, setNotification] = useState("");
-
-  /* ========================================
-     INTERACTIVE FUNCTIONS
-  ======================================== */
-
-  function toggleBookmark(id: number) {
-    const alreadySaved = saved.includes(id);
-
-    setSaved((previous) =>
-      previous.includes(id)
-        ? previous.filter((item) => item !== id)
-        : [...previous, id]
-    );
-
-    setNotification(
-      alreadySaved
-        ? "Question removed from saved items."
-        : "Question saved to your collection."
-    );
+function getErrorMessage(
+  error: unknown,
+  fallback: string
+): string {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof error.message === "string"
+  ) {
+    return error.message;
   }
 
-  function toggleVote(id: number) {
-    setUpvoted((previous) =>
-      previous.includes(id)
-        ? previous.filter((item) => item !== id)
-        : [...previous, id]
-    );
-  }
+  return fallback;
+}
 
-  function resetFilters() {
-    setSearch("");
-    setPlatform("All Platforms");
-    setTopic("All Topics");
-    setSort("Latest");
-    setActiveTab("To Answer");
-  }
+/* =========================
+   SIDEBAR NAVIGATION
+========================= */
 
-  /* ========================================
-     SEARCH, FILTERING AND SORTING
-  ======================================== */
-
-  const filteredQuestions = useMemo(() => {
-    let result = questions.filter((question) => {
-      const matchesSearch = `
-        ${question.question}
-        ${question.description}
-        ${question.platform}
-        ${question.topic}
-        ${question.seller}
-      `
-        .toLowerCase()
-        .includes(search.trim().toLowerCase());
-
-      const matchesPlatform =
-        platform === "All Platforms" ||
-        question.platform === platform;
-
-      const matchesTopic =
-        topic === "All Topics" ||
-        question.topic === topic;
-
-      const matchesTab =
-        activeTab === "Saved"
-          ? saved.includes(question.id)
-          : activeTab === "Like You"
-            ? question.platform === "Meesho"
-            : activeTab === "Unanswered"
-              ? question.answers === 0
-              : true;
-
-      return (
-        matchesSearch &&
-        matchesPlatform &&
-        matchesTopic &&
-        matchesTab
-      );
-    });
-
-    if (sort === "Most Popular") {
-      result = [...result].sort(
-        (a, b) =>
-          b.votes +
-          Number(upvoted.includes(b.id)) -
-          a.votes -
-          Number(upvoted.includes(a.id))
-      );
-    }
-
-    if (sort === "Most Answers") {
-      result = [...result].sort(
-        (a, b) => b.answers - a.answers
-      );
-    }
-
-    if (sort === "Least Answers") {
-      result = [...result].sort(
-        (a, b) => a.answers - b.answers
-      );
-    }
-
-    return result;
-  }, [
-    search,
-    platform,
-    topic,
-    activeTab,
-    saved,
-    sort,
-    upvoted,
-  ]);
-
-  const totalAnswers = questions.reduce(
-    (total, question) => total + question.answers,
-    0
-  );
-
-  const stats = [
-    {
-      title: "Community Questions",
-      value: questions.length,
-      icon: MessageSquare,
-      description: "Explore discussions",
-      color: "bg-[#e4f0e7] text-[#216044]",
-    },
-    {
-      title: "Community Answers",
-      value: totalAnswers,
-      icon: Users,
-      description: "Shared knowledge",
-      color: "bg-[#e5eaff] text-[#3649a4]",
-    },
-    {
-      title: "Saved Questions",
-      value: saved.length,
-      icon: Bookmark,
-      description: "Your collection",
-      color: "bg-[#fff0d5] text-[#925400]",
-    },
-    {
-      title: "Unanswered",
-      value: questions.filter((q) => q.answers === 0).length,
-      icon: CircleHelp,
-      description: "Share your experience",
-      color: "bg-[#fce7f3] text-[#9d174d]",
-    },
-  ];
-
+function SidebarNavigation({
+  loggingOut,
+  onLogout,
+  onNavigate,
+}: {
+  loggingOut: boolean;
+  onLogout: () => void;
+  onNavigate?: () => void;
+}) {
   return (
-    <PageShell title="Seller Dashboard">
+    <nav
+      aria-label="Workspace navigation"
+      className="space-y-1"
+    >
+      <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-[#879389]">
+        Workspace
+      </p>
 
-      <div className="space-y-8">
+      {navigation.map((item) => {
+        const Icon = item.icon;
+        const active = item.href === "/home";
 
-        {/* ========================================
-            HERO BANNER
-        ======================================== */}
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-medium transition-colors ${
+              active
+                ? "bg-[#e6eddf] font-semibold text-[#102e25]"
+                : "text-[#64756a] hover:bg-[#edf3e8] hover:text-[#102e25]"
+            }`}
+          >
+            <Icon size={17} className="shrink-0" />
 
-        <section className="relative isolate overflow-hidden rounded-3xl bg-[#102e25] p-7 text-white md:p-10">
+            {item.label}
+          </Link>
+        );
+      })}
 
-          {/* Decorative background */}
+      <div className="my-3 border-t border-[#dce4d8]" />
 
-          <div className="pointer-events-none absolute -right-24 -top-32 h-96 w-96 rounded-full bg-[#80a94a]/25 blur-3xl" />
+      <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-[#879389]">
+        Quick access
+      </p>
 
-          <div className="pointer-events-none absolute -bottom-40 right-10 h-80 w-80 rounded-full bg-[#34785a]/30 blur-3xl" />
+      <Link
+        href="/ask"
+        onClick={onNavigate}
+        className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs text-[#64756a] hover:bg-[#edf3e8]"
+      >
+        <Plus size={17} />
+        Ask a question
+      </Link>
 
-          <div
-            className="pointer-events-none absolute inset-0 opacity-15"
-            style={{
-              backgroundImage:
-                "linear-gradient(#ffffff20 1px, transparent 1px), linear-gradient(90deg, #ffffff20 1px, transparent 1px)",
-              backgroundSize: "40px 40px",
-            }}
+      <Link
+        href="/matching"
+        onClick={onNavigate}
+        className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs text-[#64756a] hover:bg-[#edf3e8]"
+      >
+        <MessageSquare size={17} />
+        Find discussions
+      </Link>
+
+      <div className="my-3 border-t border-[#dce4d8]" />
+
+      <button
+        type="button"
+        disabled={loggingOut}
+        onClick={onLogout}
+        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs text-[#64756a] transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+      >
+        {loggingOut ? (
+          <LoaderCircle
+            size={17}
+            className="animate-spin"
+          />
+        ) : (
+          <LogOut size={17} />
+        )}
+
+        {loggingOut ? "Logging out..." : "Log out"}
+      </button>
+    </nav>
+  );
+}
+
+/* =========================
+   MAIN HOME PAGE
+========================= */
+
+export default function HomePage() {
+  const router = useRouter();
+
+  const [profile, setProfile] =
+    useState<Profile | null>(null);
+
+  const [feed, setFeed] =
+    useState<Feed>("to_answer");
+
+  const [loading, setLoading] = useState(true);
+
+  const [loggingOut, setLoggingOut] =
+    useState(false);
+
+  const [mobileMenu, setMobileMenu] =
+    useState(false);
+
+  const [error, setError] = useState("");
+
+  const [retry, setRetry] = useState(0);
+
+  /* =========================
+     LOAD AUTHENTICATED PROFILE
+  ========================= */
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadProfile() {
+      try {
+        const {
+          data: { user },
+          error: authError,
+        } = await supabase.auth.getUser();
+
+        if (!active) return;
+
+        if (!user) {
+          router.replace("/login");
+          return;
+        }
+
+        if (authError) {
+          throw authError;
+        }
+
+        const { data, error: profileError } =
+          await supabase
+            .from("profiles")
+            .select(
+              "full_name,public_name,anonymous_name,default_identity,business_name,platform,category,monthly_orders"
+            )
+            .eq("id", user.id)
+            .maybeSingle();
+
+        if (!active) return;
+
+        if (profileError) {
+          throw profileError;
+        }
+
+        if (!data) {
+          router.replace("/onboarding");
+          return;
+        }
+
+        setProfile(data as Profile);
+        setError("");
+        setLoading(false);
+
+      } catch (err) {
+        if (!active) return;
+
+        setError(
+          getErrorMessage(
+            err,
+            "Unable to load your seller profile."
+          )
+        );
+
+        setLoading(false);
+      }
+    }
+
+    void loadProfile();
+
+    return () => {
+      active = false;
+    };
+  }, [router, retry]);
+
+  /* =========================
+     LOGOUT
+  ========================= */
+
+  async function logout() {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+    setError("");
+
+    try {
+      const { error: logoutError } =
+        await supabase.auth.signOut();
+
+      if (logoutError) {
+        throw logoutError;
+      }
+
+      setProfile(null);
+      setLoading(true);
+
+      router.replace("/login");
+      router.refresh();
+
+    } catch (err) {
+      setError(
+        getErrorMessage(
+          err,
+          "Unable to log out. Please try again."
+        )
+      );
+
+      setLoggingOut(false);
+    }
+  }
+
+  function retryProfile() {
+    setLoading(true);
+    setError("");
+    setRetry((previous) => previous + 1);
+  }
+
+  /* =========================
+     LOADING SCREEN
+  ========================= */
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f7f8f4]">
+        <div role="status" className="text-center">
+
+          <h1 className="text-4xl font-black tracking-[-0.07em] text-[#102e25]">
+            consult
+            <span className="text-[#80a94a]">.</span>
+          </h1>
+
+          <LoaderCircle
+            size={22}
+            className="mx-auto mt-5 animate-spin text-[#34785a]"
           />
 
-          <div className="pointer-events-none absolute -right-20 top-10 h-80 w-80 rounded-full border border-white/10" />
-
-          <div className="pointer-events-none absolute -right-10 top-20 h-60 w-60 rounded-full border border-white/10" />
-
-          <div className="relative z-10">
-
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#d6f77b]/25 bg-[#d6f77b]/10 px-4 py-2 text-xs font-semibold text-[#d6f77b]">
-
-              <Sparkles size={15} />
-
-              YOUR SELLER COMMUNITY
-
-            </div>
-
-            <h2 className="mt-6 max-w-3xl text-3xl font-black leading-tight tracking-tighter md:text-5xl">
-
-              Better decisions start with
-
-              <span className="block text-[#d6f77b]">
-                better conversations.
-              </span>
-
-            </h2>
-
-            <p className="mt-5 max-w-xl text-sm leading-relaxed text-[#bfd2c5] md:text-base">
-
-              Discover practical insights, connect with
-              experienced sellers and solve real business
-              challenges together.
-
-            </p>
-
-            <div className="mt-8 flex flex-wrap gap-3">
-
-              <Link
-                href="/ask"
-                className="group inline-flex items-center gap-2 rounded-xl bg-[#d6f77b] px-6 py-4 text-sm font-bold text-[#102e25] transition-all duration-300 hover:-translate-y-1 hover:bg-[#c6ed58] hover:shadow-xl active:scale-95"
-              >
-
-                <Plus size={19} />
-
-                Ask a Question
-
-                <ArrowRight
-                  size={17}
-                  className="transition-transform group-hover:translate-x-1"
-                />
-
-              </Link>
-
-              <Link
-                href="/library"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-6 py-4 text-sm font-semibold text-white transition-all hover:bg-white/15"
-              >
-
-                <BookOpen size={18} />
-
-                Explore Library
-
-              </Link>
-
-            </div>
-
-          </div>
-
-        </section>
-
-        {/* ========================================
-            STATISTICS CARDS
-        ======================================== */}
-
-        <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-
-          {stats.map((stat) => (
-
-            <article
-              key={stat.title}
-              className="group rounded-2xl border border-(--border) bg-(--surface) p-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg md:p-5"
-            >
-
-              <div className="flex items-center justify-between gap-2">
-
-                <div className={`flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 ${stat.color}`}>
-
-                  <stat.icon size={22} />
-
-                </div>
-
-                <TrendingUp
-                  size={17}
-                  className="text-(--muted)"
-                />
-
-              </div>
-
-              <p className="mt-5 text-3xl font-black tracking-tight tabular-nums">
-
-                {stat.value}
-
-              </p>
-
-              <h3 className="mt-2 text-xs font-bold md:text-sm">
-
-                {stat.title}
-
-              </h3>
-
-              <p className="mt-1 text-xs text-(--muted)">
-
-                {stat.description}
-
-              </p>
-
-            </article>
-
-          ))}
-
-        </section>
-
-        {/* ========================================
-            COMMUNITY FEED AND RIGHT SIDEBAR
-        ======================================== */}
-
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
-
-          {/* ========================================
-              MAIN DISCUSSION FEED
-          ======================================== */}
-
-          <section className="min-w-0 space-y-5">
-
-            {/* Section heading */}
-
-            <div className="flex flex-wrap items-center justify-between gap-4">
-
-              <div>
-
-                <h2 className="text-2xl font-black tracking-tight">
-
-                  Community discussions
-
-                </h2>
-
-                <p className="mt-1 text-sm text-(--muted)">
-
-                  Learn from sellers who understand your journey.
-
-                </p>
-
-              </div>
-
-              <div className="flex items-center gap-2 rounded-full border border-(--border) bg-(--surface) px-3 py-2 text-xs font-semibold">
-
-                <Globe size={15} />
-
-                Seller Network
-
-              </div>
-
-            </div>
-
-            {/* ========================================
-                INTERACTIVE TABS
-            ======================================== */}
-
-            <div
-              role="group"
-              aria-label="Discussion categories"
-              className="flex gap-1 overflow-x-auto rounded-2xl border border-(--border) bg-(--surface) p-1.5"
-            >
-
-              {[
-                {
-                  name: "To Answer",
-                  icon: MessageSquare,
-                },
-                {
-                  name: "Like You",
-                  icon: Users,
-                },
-                {
-                  name: "Unanswered",
-                  icon: CircleHelp,
-                },
-                {
-                  name: "Saved",
-                  icon: Bookmark,
-                },
-              ].map((tab) => (
-
-                <button
-                  key={tab.name}
-                  type="button"
-                  aria-pressed={activeTab === tab.name}
-                  onClick={() => setActiveTab(tab.name)}
-                  className={`flex shrink-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-3 text-xs font-bold transition-all duration-300 ${
-                    activeTab === tab.name
-                      ? "bg-[#102e25] text-[#d6f77b] shadow-md"
-                      : "text-(--muted) hover:bg-[#80a94a]/10 hover:text-(--foreground)"
-                  }`}
-                >
-
-                  <tab.icon size={16} />
-
-                  {tab.name}
-
-                  {tab.name === "Saved" && saved.length > 0 && (
-
-                    <span className="rounded-full bg-[#80a94a]/20 px-2 py-0.5">
-
-                      {saved.length}
-
-                    </span>
-
-                  )}
-
-                </button>
-
-              ))}
-
-            </div>
-
-            {/* ========================================
-                SEARCH AND FILTER BAR
-            ======================================== */}
-
-            <div className="rounded-2xl border border-(--border) bg-(--surface) p-3">
-
-              <div className="flex items-center gap-2">
-
-                <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-(--border) px-3 focus-within:border-[#80a94a] focus-within:ring-2 focus-within:ring-[#80a94a]/15">
-
-                  <Search
-                    size={19}
-                    className="shrink-0 text-(--muted)"
-                  />
-
-                  <input
-                    type="search"
-                    value={search}
-                    aria-label="Search discussions"
-                    onChange={(event) =>
-                      setSearch(event.target.value)
-                    }
-                    placeholder="Search discussions..."
-                    className="w-full min-w-0 border-0! bg-transparent! px-0! py-3! text-sm outline-none! shadow-none!"
-                  />
-
-                  {search && (
-
-                    <button
-                      type="button"
-                      onClick={() => setSearch("")}
-                      aria-label="Clear search"
-                      className="text-(--muted)"
-                    >
-
-                      <X size={17} />
-
-                    </button>
-
-                  )}
-
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setShowFilters(!showFilters)}
-                  aria-expanded={showFilters}
-                  aria-controls="discussion-filters"
-                  className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-all ${
-                    showFilters
-                      ? "border-[#80a94a] bg-[#d6f77b] text-[#102e25]"
-                      : "border-(--border) hover:bg-[#80a94a]/10"
-                  }`}
-                >
-
-                  <Filter size={17} />
-
-                  <span className="hidden sm:inline">
-                    Filters
-                  </span>
-
-                </button>
-
-              </div>
-
-              {/* Expandable filters */}
-
-              {showFilters && (
-
-                <div
-                  id="discussion-filters"
-                  className="dashboard-enter mt-4 grid gap-3 border-t border-(--border) pt-4 sm:grid-cols-2"
-                >
-
-                  <div>
-
-                    <label
-                      htmlFor="platform-filter"
-                      className="mb-2 block text-xs font-bold"
-                    >
-                      Marketplace
-                    </label>
-
-                    <select
-                      id="platform-filter"
-                      value={platform}
-                      onChange={(event) =>
-                        setPlatform(event.target.value)
-                      }
-                      className="w-full rounded-xl border border-(--border) bg-(--surface) p-3 text-sm"
-                    >
-
-                      {platforms.map((item) => (
-
-                        <option key={item} value={item}>
-                          {item}
-                        </option>
-
-                      ))}
-
-                    </select>
-
-                  </div>
-
-                  <div>
-
-                    <label
-                      htmlFor="topic-filter"
-                      className="mb-2 block text-xs font-bold"
-                    >
-                      Topic
-                    </label>
-
-                    <select
-                      id="topic-filter"
-                      value={topic}
-                      onChange={(event) =>
-                        setTopic(event.target.value)
-                      }
-                      className="w-full rounded-xl border border-(--border) bg-(--surface) p-3 text-sm"
-                    >
-
-                      {topics.map((item) => (
-
-                        <option key={item} value={item}>
-                          {item}
-                        </option>
-
-                      ))}
-
-                    </select>
-
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className="text-left text-xs font-bold underline"
-                  >
-                    Reset all filters
-                  </button>
-
-                </div>
-
-              )}
-
-            </div>
-
-            {/* ========================================
-                QUICK PLATFORM FILTERS
-            ======================================== */}
-
-            <div className="flex flex-wrap gap-2">
-
-              {platforms.map((item) => (
-
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={platform === item}
-                  onClick={() => setPlatform(item)}
-                  className={`rounded-full border px-4 py-2 text-xs font-semibold transition-all duration-300 hover:-translate-y-0.5 ${
-                    platform === item
-                      ? "border-[#102e25] bg-[#102e25] text-[#d6f77b]"
-                      : "border-(--border) bg-(--surface) text-(--muted) hover:border-[#80a94a]"
-                  }`}
-                >
-
-                  {item}
-
-                </button>
-
-              ))}
-
-            </div>
-
-            {/* ========================================
-                RESULTS AND SORTING
-            ======================================== */}
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-
-              <p
-                aria-live="polite"
-                className="text-xs font-medium text-(--muted)"
-              >
-
-                Showing {filteredQuestions.length} of{" "}
-                {questions.length} discussions
-
-              </p>
-
-              <div className="flex items-center gap-2">
-
-                <span className="text-xs text-(--muted)">
-                  Sort by:
-                </span>
-
-                <div className="relative">
-
-                  <select
-                    value={sort}
-                    aria-label="Sort discussions"
-                    onChange={(event) =>
-                      setSort(event.target.value)
-                    }
-                    className="appearance-none rounded-lg border border-(--border) bg-(--surface) py-2 pr-8 pl-3 text-xs font-bold"
-                  >
-
-                    <option>Latest</option>
-                    <option>Most Popular</option>
-                    <option>Most Answers</option>
-                    <option>Least Answers</option>
-
-                  </select>
-
-                  <ChevronDown
-                    size={14}
-                    className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2"
-                  />
-
-                </div>
-
-              </div>
-
-            </div>
-
-            {/* ========================================
-                QUESTION CARDS
-            ======================================== */}
-
-            <div className="space-y-4">
-
-              {filteredQuestions.map((question) => {
-
-                const isSaved = saved.includes(question.id);
-
-                const isUpvoted = upvoted.includes(question.id);
-
-                return (
-
-                  <article
-                    key={question.id}
-                    className="dashboard-enter group relative overflow-hidden rounded-2xl border border-(--border) bg-(--surface) p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#80a94a]/60 hover:shadow-lg"
-                  >
-
-                    {/* Hover accent */}
-
-                    <div className="absolute inset-y-0 left-0 w-1 origin-center scale-y-0 rounded-r-full bg-[#80a94a] transition-transform duration-300 group-hover:scale-y-100" />
-
-                    {/* Question metadata */}
-
-                    <div className="flex flex-wrap items-center gap-2">
-
-                      <span className={`rounded-lg px-3 py-1.5 text-xs font-bold ${platformColors[question.platform]}`}>
-
-                        {question.platform}
-
-                      </span>
-
-                      <span className="rounded-lg bg-[#80a94a]/10 px-3 py-1.5 text-xs font-medium">
-
-                        {question.topic}
-
-                      </span>
-
-                      {question.trending && (
-
-                        <span className="flex items-center gap-1 text-xs font-semibold text-orange-600">
-
-                          <Flame size={14} />
-
-                          Trending
-
-                        </span>
-
-                      )}
-
-                      <button
-                        type="button"
-                        aria-label={
-                          isSaved
-                            ? "Remove bookmark"
-                            : "Bookmark question"
-                        }
-                        aria-pressed={isSaved}
-                        onClick={() =>
-                          toggleBookmark(question.id)
-                        }
-                        className={`ml-auto rounded-xl p-2 transition-all duration-300 hover:scale-110 ${
-                          isSaved
-                            ? "bg-[#d6f77b] text-[#102e25]"
-                            : "text-(--muted) hover:bg-[#80a94a]/10"
-                        }`}
-                      >
-
-                        <Bookmark
-                          size={20}
-                          fill={
-                            isSaved
-                              ? "currentColor"
-                              : "none"
-                          }
-                        />
-
-                      </button>
-
-                    </div>
-
-                    {/* Question title */}
-
-                    <Link
-                      href={`/thread?id=${question.id}`}
-                      className="mt-4 block"
-                    >
-
-                      <h3 className="text-lg font-extrabold leading-snug tracking-tight transition-colors hover:text-[#80a94a] md:text-xl">
-
-                        {question.question}
-
-                      </h3>
-
-                    </Link>
-
-                    <p className="mt-3 text-sm leading-relaxed text-(--muted)">
-
-                      {question.description}
-
-                    </p>
-
-                    {/* Seller identity */}
-
-                    <div className="mt-5 flex items-center gap-3">
-
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e4f0e7] text-xs font-bold text-[#216044]">
-
-                        {question.initials}
-
-                      </div>
-
-                      <div className="min-w-0">
-
-                        <div className="flex flex-wrap items-center gap-2">
-
-                          <p className="text-xs font-bold">
-
-                            {question.seller}
-
-                          </p>
-
-                          <ShieldCheck
-                            size={14}
-                            className="text-[#80a94a]"
-                            aria-label="Anonymous seller"
-                          />
-
-                        </div>
-
-                        <p className="mt-1 text-xs text-(--muted)">
-
-                          {question.location} · {question.time}
-
-                        </p>
-
-                      </div>
-
-                    </div>
-
-                    {/* Card actions */}
-
-                    <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-(--border) pt-4">
-
-                      {/* Upvote */}
-
-                      <button
-                        type="button"
-                        aria-pressed={isUpvoted}
-                        aria-label={
-                          isUpvoted
-                            ? "Remove upvote"
-                            : "Upvote question"
-                        }
-                        onClick={() =>
-                          toggleVote(question.id)
-                        }
-                        className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-all active:scale-90 ${
-                          isUpvoted
-                            ? "border-[#80a94a] bg-[#d6f77b] text-[#102e25]"
-                            : "border-(--border) hover:border-[#80a94a] hover:bg-[#80a94a]/10"
-                        }`}
-                      >
-
-                        <ArrowUp size={17} />
-
-                        {question.votes +
-                          Number(isUpvoted)}
-
-                      </button>
-
-                      {/* Answers */}
-
-                      <Link
-                        href={`/thread?id=${question.id}`}
-                        className="flex items-center gap-2 rounded-xl px-2 py-2 text-xs font-semibold text-(--muted) transition-colors hover:text-(--foreground)"
-                      >
-
-                        <MessageSquare size={17} />
-
-                        {question.answers} Answers
-
-                      </Link>
-
-                      {/* Write answer */}
-
-                      <Link
-                        href={`/answer?id=${question.id}`}
-                        className="group/answer ml-auto flex items-center gap-2 rounded-xl bg-[#102e25] px-4 py-3 text-xs font-bold text-white transition-all hover:bg-[#285b47] active:scale-95"
-                      >
-
-                        Write Answer
-
-                        <ArrowUpRight
-                          size={16}
-                          className="transition-transform group-hover/answer:translate-x-0.5 group-hover/answer:-translate-y-0.5"
-                        />
-
-                      </Link>
-
-                    </div>
-
-                  </article>
-
-                );
-              })}
-
-              {/* ========================================
-                  EMPTY STATE
-              ======================================== */}
-
-              {filteredQuestions.length === 0 && (
-
-                <div className="rounded-3xl border border-dashed border-(--border) bg-(--surface) px-6 py-16 text-center">
-
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#80a94a]/15">
-
-                    {activeTab === "Saved" ? (
-                      <Bookmark size={28} />
-                    ) : (
-                      <Search size={28} />
-                    )}
-
-                  </div>
-
-                  <h3 className="mt-5 text-xl font-extrabold">
-
-                    {activeTab === "Saved"
-                      ? "No saved questions yet"
-                      : "No matching discussions"}
-
-                  </h3>
-
-                  <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-(--muted)">
-
-                    {activeTab === "Saved"
-                      ? "Bookmark useful questions to find them easily later."
-                      : "Try changing your search or removing some filters."}
-
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className="mt-6 rounded-xl bg-[#d6f77b] px-5 py-3 text-sm font-bold text-[#102e25] transition-transform hover:scale-105"
-                  >
-
-                    Explore discussions
-
-                  </button>
-
-                </div>
-
-              )}
-
-            </div>
-
-            {/* End of feed */}
-
-            {filteredQuestions.length > 0 && (
-
-              <div className="flex items-center justify-center gap-2 py-5 text-xs text-(--muted)">
-
-                <Check size={16} />
-
-                You&apos;re all caught up.
-
-              </div>
-
-            )}
-
-          </section>
-
-          {/* ========================================
-              RIGHT SIDEBAR
-          ======================================== */}
-
-          <aside className="space-y-5 xl:sticky xl:top-28">
-
-            {/* Trending topics */}
-
-            <section className="rounded-2xl border border-(--border) bg-(--surface) p-5">
-
-              <div className="flex items-center gap-3">
-
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fff0d5] text-orange-600">
-
-                  <Flame size={22} />
-
-                </div>
-
-                <div>
-
-                  <h3 className="text-sm font-extrabold">
-
-                    Explore Topics
-
-                  </h3>
-
-                  <p className="mt-1 text-xs text-(--muted)">
-
-                    Find relevant discussions
-
-                  </p>
-
-                </div>
-
-              </div>
-
-              <div className="mt-5 space-y-1">
-
-                {trendingTopics.map((item) => {
-
-                  const count = questions.filter(
-                    (q) => q.topic === item.name
-                  ).length;
-
-                  return (
-
-                    <button
-                      key={item.name}
-                      type="button"
-                      aria-pressed={topic === item.name}
-                      onClick={() => {
-                        setTopic(
-                          topic === item.name
-                            ? "All Topics"
-                            : item.name
-                        );
-
-                        setActiveTab("To Answer");
-                      }}
-                      className={`group flex w-full items-center gap-3 rounded-xl p-3 text-left transition-all hover:bg-[#80a94a]/10 ${
-                        topic === item.name
-                          ? "bg-[#80a94a]/15"
-                          : ""
-                      }`}
-                    >
-
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#80a94a]/10 text-lg">
-
-                        {item.icon}
-
-                      </span>
-
-                      <span className="min-w-0 flex-1">
-
-                        <span className="block text-xs font-bold">
-
-                          {item.name}
-
-                        </span>
-
-                        <span className="mt-1 block text-xs text-(--muted)">
-
-                          {count} discussions
-
-                        </span>
-
-                      </span>
-
-                      <ArrowUpRight
-                        size={15}
-                        className="text-(--muted) transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                      />
-
-                    </button>
-
-                  );
-                })}
-
-              </div>
-
-            </section>
-
-            {/* Marketplace activity */}
-
-            <section className="rounded-2xl border border-(--border) bg-(--surface) p-5">
-
-              <div className="flex items-center gap-3">
-
-                <LayoutGrid
-                  size={20}
-                  className="text-[#80a94a]"
-                />
-
-                <h3 className="text-sm font-extrabold">
-
-                  Marketplace Activity
-
-                </h3>
-
-              </div>
-
-              <div className="mt-6 space-y-5">
-
-                {["Meesho", "Amazon", "Flipkart"].map(
-                  (marketplace) => {
-
-                    const count = questions.filter(
-                      (q) => q.platform === marketplace
-                    ).length;
-
-                    const percentage =
-                      (count / questions.length) * 100;
-
-                    return (
-
-                      <button
-                        key={marketplace}
-                        type="button"
-                        onClick={() =>
-                          setPlatform(marketplace)
-                        }
-                        className="block w-full text-left"
-                      >
-
-                        <div className="mb-2 flex items-center justify-between">
-
-                          <span className="text-xs font-bold">
-
-                            {marketplace}
-
-                          </span>
-
-                          <span className="text-xs text-(--muted)">
-
-                            {count} questions
-
-                          </span>
-
-                        </div>
-
-                        <div className="h-2 overflow-hidden rounded-full bg-[#80a94a]/10">
-
-                          <div
-                            className={`h-full rounded-full transition-all duration-500 ${
-                              marketplace === "Meesho"
-                                ? "bg-pink-500"
-                                : marketplace === "Amazon"
-                                  ? "bg-orange-400"
-                                  : "bg-blue-500"
-                            }`}
-                            style={{
-                              width: `${percentage}%`,
-                            }}
-                          />
-
-                        </div>
-
-                      </button>
-
-                    );
-                  }
-                )}
-
-              </div>
-
-            </section>
-
-            {/* Privacy card */}
-
-            <section className="relative overflow-hidden rounded-2xl bg-[#102e25] p-6 text-white">
-
-              <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-[#80a94a]/20 blur-2xl" />
-
-              <div className="relative">
-
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#d6f77b]/10 text-[#d6f77b]">
-
-                  <ShieldCheck size={27} />
-
-                </div>
-
-                <h3 className="mt-5 text-lg font-extrabold">
-
-                  Your privacy matters.
-
-                </h3>
-
-                <p className="mt-3 text-xs leading-relaxed text-[#bfd2c5]">
-
-                  Share business challenges without
-                  including personal details, store names
-                  or confidential business information.
-
-                </p>
-
-                <Link
-                  href="/masking"
-                  className="mt-5 inline-flex items-center gap-2 text-xs font-bold text-[#d6f77b] hover:underline"
-                >
-
-                  Learn about anonymity
-
-                  <ArrowRight size={15} />
-
-                </Link>
-
-              </div>
-
-            </section>
-
-            {/* Knowledge library */}
-
-            <section className="rounded-2xl border border-[#80a94a]/30 bg-[#80a94a]/10 p-5">
-
-              <BookOpen
-                size={26}
-                className="text-[#80a94a]"
-              />
-
-              <h3 className="mt-4 text-lg font-extrabold">
-
-                Learn something new.
-
-              </h3>
-
-              <p className="mt-2 text-xs leading-relaxed text-(--muted)">
-
-                Explore practical solutions to common
-                seller challenges.
-
-              </p>
-
-              <Link
-                href="/library"
-                className="mt-5 flex items-center justify-between rounded-xl bg-[#d6f77b] px-4 py-3 text-xs font-bold text-[#102e25] transition-all hover:bg-[#c6ed58]"
-              >
-
-                Open Knowledge Library
-
-                <ArrowUpRight size={16} />
-
-              </Link>
-
-            </section>
-
-          </aside>
+          <p className="mt-2 text-xs text-[#64756a]">
+            Loading your community...
+          </p>
 
         </div>
+      </div>
+    );
+  }
 
-        {/* ========================================
-            BOOKMARK NOTIFICATION
-        ======================================== */}
+  /* =========================
+     PROFILE ERROR SCREEN
+  ========================= */
 
-        {notification && (
+  if (!profile) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f7f8f4] p-4">
 
-          <div
-            role="status"
-            className="dashboard-enter fixed right-4 bottom-24 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl border border-white/10 bg-[#102e25] p-4 text-white shadow-2xl lg:bottom-6"
+        <div className="w-full max-w-sm rounded-xl border border-[#dce4d8] bg-white p-6 text-center">
+
+          <CircleAlert
+            size={28}
+            className="mx-auto text-red-500"
+          />
+
+          <h1 className="mt-3 text-lg font-bold text-[#102e25]">
+            Unable to load your profile
+          </h1>
+
+          <p
+            role="alert"
+            className="mt-2 text-xs leading-5 text-[#64756a]"
           >
+            {error || "Please sign in to continue."}
+          </p>
 
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#d6f77b] text-[#102e25]">
+          <div className="mt-4 flex justify-center gap-2">
 
-              <Check size={20} />
-
-            </div>
-
-            <p className="text-xs font-semibold">
-
-              {notification}
-
-            </p>
+            <Link
+              href="/login"
+              className="rounded-full border border-[#dce4d8] px-4 py-2 text-xs font-medium text-[#64756a]"
+            >
+              Sign in
+            </Link>
 
             <button
               type="button"
-              onClick={() => setNotification("")}
-              aria-label="Dismiss notification"
-              className="rounded-lg p-1 hover:bg-white/10"
+              onClick={retryProfile}
+              className="rounded-full bg-[#102e25] px-4 py-2 text-xs font-semibold text-white"
             >
-
-              <X size={18} />
-
+              Try again
             </button>
 
           </div>
 
+        </div>
+
+      </div>
+    );
+  }
+
+  /* =========================
+     PROFILE INFORMATION
+  ========================= */
+
+  const firstName =
+    profile.full_name?.trim().split(/\s+/)[0] ||
+    profile.public_name ||
+    "Seller";
+
+  const isAnonymous =
+    profile.default_identity !== "public";
+
+  const displayName = isAnonymous
+    ? profile.anonymous_name || "Anonymous Seller"
+    : profile.public_name || "Seller";
+
+  const initials = (
+    profile.public_name?.trim() || firstName
+  )
+    .charAt(0)
+    .toUpperCase();
+
+  const sellerDetails = [
+    {
+      label: "Marketplace",
+      value: profile.platform || "Not specified",
+    },
+    {
+      label: "Product category",
+      value: profile.category || "Not specified",
+    },
+    {
+      label: "Monthly orders",
+      value: profile.monthly_orders || "Not specified",
+    },
+  ];
+
+  /* =========================
+     DASHBOARD
+  ========================= */
+
+  return (
+    <div className="min-h-screen bg-[#f7f8f4] text-[#102e25]">
+
+      {/* GLOBAL NAVIGATION */}
+
+      <header className="sticky top-0 z-40 border-b border-[#dce4d8] bg-white/95 backdrop-blur-md">
+
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-3 px-3 sm:px-5">
+
+          <button
+            type="button"
+            aria-label={
+              mobileMenu
+                ? "Close navigation"
+                : "Open navigation"
+            }
+            aria-expanded={mobileMenu}
+            aria-controls="mobile-navigation"
+            onClick={() =>
+              setMobileMenu((previous) => !previous)
+            }
+            className="rounded-lg p-1.5 text-[#64756a] hover:bg-[#edf3e8] lg:hidden"
+          >
+            {mobileMenu ? (
+              <X size={21} />
+            ) : (
+              <Menu size={21} />
+            )}
+          </button>
+
+          <Link
+            href="/home"
+            aria-label="Consult home"
+            className="shrink-0 text-[27px] font-black leading-none tracking-[-0.07em]"
+          >
+            consult
+            <span className="text-[#80a94a]">.</span>
+          </Link>
+
+          {/* Desktop links */}
+
+          <nav
+            aria-label="Main navigation"
+            className="ml-5 hidden items-center gap-1 md:flex"
+          >
+
+            <Link
+              href="/home"
+              aria-current="page"
+              className="flex items-center gap-1.5 rounded-lg bg-[#edf3e8] px-3 py-2 text-xs font-semibold text-[#34785a]"
+            >
+              <Home size={15} />
+              Community
+            </Link>
+
+            <Link
+              href="/matching"
+              className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-[#64756a] hover:bg-[#edf3e8]"
+            >
+              <Users size={15} />
+              Discover
+            </Link>
+
+            <Link
+              href="/library"
+              className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-[#64756a] hover:bg-[#edf3e8]"
+            >
+              <BookOpen size={15} />
+              Library
+            </Link>
+
+          </nav>
+
+          {/* Header actions */}
+
+          <div className="ml-auto flex items-center gap-2">
+
+            <Link
+              href="/ask"
+              className="flex shrink-0 items-center gap-1 rounded-full bg-[#102e25] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#285b47] sm:px-4"
+            >
+              <Plus size={15} />
+
+              <span className="hidden sm:inline">
+                Ask question
+              </span>
+
+              <span className="sm:hidden">Ask</span>
+            </Link>
+
+            <Link
+              href="/onboarding"
+              aria-label="My profile"
+              title="My profile"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#edf3e8] text-sm font-bold text-[#34785a] hover:bg-[#dce8d5]"
+            >
+              {initials}
+            </Link>
+
+          </div>
+
+        </div>
+
+        {/* Mobile navigation */}
+
+        {mobileMenu && (
+          <div
+            id="mobile-navigation"
+            className="border-t border-[#dce4d8] bg-white p-3 lg:hidden"
+          >
+            <SidebarNavigation
+              loggingOut={loggingOut}
+              onLogout={() => void logout()}
+              onNavigate={() => setMobileMenu(false)}
+            />
+          </div>
         )}
 
-        {/* ========================================
-            MOBILE FLOATING ASK BUTTON
-        ======================================== */}
+      </header>
 
-        <Link
-          href="/ask"
-          aria-label="Ask a new question"
-          className="fixed right-5 bottom-5 z-40 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#d6f77b] text-[#102e25] shadow-xl transition-transform active:scale-90 lg:hidden"
-        >
+      {/* =========================
+          RESPONSIVE GRID
+      ========================= */}
 
-          <Plus size={28} strokeWidth={2.5} />
+      <div className="mx-auto grid w-full max-w-[1440px] items-start gap-4 px-3 py-3 sm:px-5 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_245px]">
 
-        </Link>
+        {/* =========================
+            LEFT SIDEBAR
+        ========================= */}
+
+        <aside className="hidden lg:sticky lg:top-[68px] lg:block">
+
+          <div className="border-r border-[#dce4d8] pr-3">
+
+            <SidebarNavigation
+              loggingOut={loggingOut}
+              onLogout={() => void logout()}
+            />
+
+            <div className="mt-4 border-t border-[#dce4d8] px-3 pt-3">
+
+              <p className="text-xs font-semibold">
+                Better together.
+              </p>
+
+              <p className="mt-1 text-[11px] leading-5 text-[#64756a]">
+                A community for sellers to exchange
+                knowledge and practical experience.
+              </p>
+
+              <Link
+                href="/matching"
+                className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[#34785a] hover:underline"
+              >
+                Explore community
+                <ArrowRight size={13} />
+              </Link>
+
+            </div>
+
+          </div>
+
+        </aside>
+
+        {/* =========================
+            CENTER CONTENT
+        ========================= */}
+
+        <main className="mx-auto w-full min-w-0 max-w-3xl space-y-3">
+
+          {/* Compact welcome section */}
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+
+            <div className="min-w-0">
+
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-[#34785a]">
+                Your seller community
+              </p>
+
+              <h1 className="mt-1 break-words text-2xl font-bold tracking-tight sm:text-[28px]">
+                Welcome back, {firstName}.
+              </h1>
+
+              <p className="mt-1 text-xs leading-5 text-[#64756a]">
+                Learn, share and grow with other sellers.
+              </p>
+
+            </div>
+
+          </div>
+
+          {/* Seller information */}
+
+          {(profile.platform || profile.category) && (
+            <div className="flex flex-wrap items-center gap-1.5">
+
+              {profile.platform && (
+                <span className="rounded-full bg-[#e6eddf] px-2.5 py-1 text-[10px] font-medium text-[#34785a]">
+                  {profile.platform}
+                </span>
+              )}
+
+              {profile.category && (
+                <span className="rounded-full border border-[#dce4d8] bg-white px-2.5 py-1 text-[10px] font-medium text-[#64756a]">
+                  {profile.category}
+                </span>
+              )}
+
+              {profile.monthly_orders && (
+                <span className="text-[10px] text-[#879389]">
+                  {profile.monthly_orders} orders/month
+                </span>
+              )}
+
+            </div>
+          )}
+
+          {/* =========================
+              QUESTION COMPOSER
+          ========================= */}
+
+          <section className="overflow-hidden rounded-xl border border-[#dce4d8] bg-white">
+
+            <div className="flex items-center gap-2.5 p-3">
+
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#edf3e8] text-[#34785a]">
+
+                {isAnonymous ? (
+                  <ShieldCheck size={19} />
+                ) : (
+                  <span className="text-sm font-bold">
+                    {initials}
+                  </span>
+                )}
+
+              </div>
+
+              <Link
+                href="/ask"
+                className="min-w-0 flex-1 rounded-full border border-[#e5e9e2] bg-[#f7f8f4] px-4 py-2.5 text-xs text-[#879389] transition hover:border-[#80a94a] hover:bg-white sm:text-sm"
+              >
+                What do you need help with today?
+              </Link>
+
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#edf0eb] px-3 py-2">
+
+              <div className="flex items-center gap-1.5 text-[11px] text-[#64756a]">
+
+                {isAnonymous ? (
+                  <ShieldCheck
+                    size={14}
+                    className="text-[#34785a]"
+                  />
+                ) : (
+                  <UserRound size={14} />
+                )}
+
+                {isAnonymous
+                  ? "Anonymous by default"
+                  : "Public by default"}
+
+              </div>
+
+              <Link
+                href="/ask"
+                className="rounded-full bg-[#d6f77b] px-4 py-2 text-xs font-semibold text-[#102e25] transition hover:bg-[#c8ed60]"
+              >
+                Ask question
+              </Link>
+
+            </div>
+
+          </section>
+
+          {/* Quick navigation */}
+
+          <div className="grid grid-cols-2 gap-2">
+
+            <Link
+              href="/matching"
+              className="flex min-w-0 items-center gap-2 rounded-lg border border-[#dce4d8] bg-white px-3 py-2.5 text-xs font-medium transition hover:border-[#80a94a]"
+            >
+              <Users
+                size={17}
+                className="shrink-0 text-[#34785a]"
+              />
+
+              <span className="min-w-0 flex-1">
+                Discover sellers
+              </span>
+
+              <ArrowRight
+                size={13}
+                className="shrink-0 text-[#879389]"
+              />
+            </Link>
+
+            <Link
+              href="/library"
+              className="flex min-w-0 items-center gap-2 rounded-lg border border-[#dce4d8] bg-white px-3 py-2.5 text-xs font-medium transition hover:border-[#80a94a]"
+            >
+              <BookOpen
+                size={17}
+                className="shrink-0 text-[#34785a]"
+              />
+
+              <span className="min-w-0 flex-1">
+                Knowledge library
+              </span>
+
+              <ArrowRight
+                size={13}
+                className="shrink-0 text-[#879389]"
+              />
+            </Link>
+
+          </div>
+
+          {/* =========================
+              FEED TABS
+          ========================= */}
+
+          <div
+            role="group"
+            aria-label="Community feed"
+            className="flex items-center gap-5 border-b border-[#dce4d8]"
+          >
+
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = feed === tab.value;
+
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFeed(tab.value)}
+                  className={`relative flex items-center gap-1.5 whitespace-nowrap px-1 py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
+                    active
+                      ? "text-[#102e25]"
+                      : "text-[#879389] hover:text-[#34785a]"
+                  }`}
+                >
+
+                  <Icon size={16} />
+
+                  {tab.label}
+
+                  <span
+                    className={`absolute inset-x-0 bottom-0 h-0.5 rounded-full ${
+                      active
+                        ? "bg-[#34785a]"
+                        : "bg-transparent"
+                    }`}
+                  />
+
+                </button>
+              );
+            })}
+
+            <Link
+              href="/matching"
+              className="ml-auto hidden items-center gap-1 text-[11px] font-medium text-[#64756a] hover:text-[#34785a] sm:flex"
+            >
+              Explore more
+              <ArrowRight size={13} />
+            </Link>
+
+          </div>
+
+          {/* Error notification */}
+
+          {error && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+            >
+
+              <CircleAlert
+                size={16}
+                className="shrink-0"
+              />
+
+              <p className="min-w-0 flex-1 break-words">
+                {error}
+              </p>
+
+              <button
+                type="button"
+                aria-label="Dismiss error"
+                onClick={() => setError("")}
+              >
+                <X size={15} />
+              </button>
+
+            </div>
+          )}
+
+          {/* =========================
+              REAL PERSONALIZED FEED
+          ========================= */}
+
+          <MatchedQuestions
+            key={feed}
+            feed={feed}
+          />
+
+          {/* Mobile profile access */}
+
+          <Link
+            href="/onboarding"
+            className="flex items-center justify-between rounded-xl border border-[#dce4d8] bg-white p-3 text-xs font-semibold xl:hidden"
+          >
+
+            <span className="flex items-center gap-2">
+              <Settings
+                size={16}
+                className="text-[#34785a]"
+              />
+              Manage your seller profile
+            </span>
+
+            <ArrowRight size={15} />
+
+          </Link>
+
+          {/* Mobile privacy information */}
+
+          <div className="flex items-start gap-2 border-t border-[#dce4d8] pt-3 xl:hidden">
+
+            <ShieldCheck
+              size={16}
+              className="shrink-0 text-[#34785a]"
+            />
+
+            <p className="text-[11px] leading-5 text-[#64756a]">
+              Respect seller privacy. Avoid sharing
+              confidential customer or business information.
+            </p>
+
+          </div>
+
+          {/* Footer */}
+
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#dce4d8] py-3">
+
+            <span className="text-[10px] text-[#879389]">
+              Consult · Seller Community
+            </span>
+
+            <div className="flex items-center gap-3">
+
+              <Link
+                href="/library"
+                className="text-[10px] text-[#64756a] hover:text-[#34785a]"
+              >
+                Library
+              </Link>
+
+              <Link
+                href="/ask"
+                className="text-[10px] text-[#64756a] hover:text-[#34785a]"
+              >
+                Ask a question
+              </Link>
+
+            </div>
+
+          </footer>
+
+        </main>
+
+        {/* =========================
+            RIGHT SIDEBAR
+        ========================= */}
+
+        <aside className="hidden space-y-3 xl:sticky xl:top-[68px] xl:block">
+
+          {/* Private seller profile */}
+
+          <section className={cardClass}>
+
+            <div className="flex items-center gap-2">
+
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#edf3e8] text-base font-bold text-[#34785a]">
+                {initials}
+              </div>
+
+              <div className="min-w-0 flex-1">
+
+                <h2 className="break-words text-sm font-semibold">
+                  {profile.full_name || firstName}
+                </h2>
+
+                <p className="mt-0.5 break-words text-[11px] text-[#64756a]">
+                  {profile.business_name || "Online seller"}
+                </p>
+
+              </div>
+
+              <Link
+                href="/onboarding"
+                aria-label="Edit profile"
+                title="Edit profile"
+                className="rounded-lg p-1.5 text-[#879389] hover:bg-[#edf3e8] hover:text-[#34785a]"
+              >
+                <Settings size={16} />
+              </Link>
+
+            </div>
+
+            <div className="my-3 border-t border-[#edf0eb]" />
+
+            <dl className="space-y-2.5">
+
+              {sellerDetails.map((item) => (
+                <div key={item.label}>
+
+                  <dt className="text-[10px] text-[#879389]">
+                    {item.label}
+                  </dt>
+
+                  <dd className="mt-0.5 break-words text-xs font-semibold">
+                    {item.value}
+                  </dd>
+
+                </div>
+              ))}
+
+            </dl>
+
+            <Link
+              href="/onboarding"
+              className="mt-3 block rounded-full border border-[#dce4d8] py-2 text-center text-xs font-semibold text-[#34785a] hover:bg-[#edf3e8]"
+            >
+              Edit seller profile
+            </Link>
+
+          </section>
+
+          {/* Posting identity */}
+
+          <section className={cardClass}>
+
+            <div className="flex items-center gap-2">
+
+              <ShieldCheck
+                size={18}
+                className="text-[#34785a]"
+              />
+
+              <h2 className="text-xs font-semibold">
+                Posting identity
+              </h2>
+
+            </div>
+
+            <div className="mt-2 flex items-center gap-2 rounded-lg bg-[#f7f8f4] p-2.5">
+
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#edf3e8] text-[#34785a]">
+
+                {isAnonymous ? (
+                  <ShieldCheck size={17} />
+                ) : (
+                  <UserRound size={17} />
+                )}
+
+              </div>
+
+              <div className="min-w-0">
+
+                <p className="break-words text-xs font-semibold">
+                  {displayName}
+                </p>
+
+                <p className="mt-0.5 text-[10px] text-[#64756a]">
+                  {isAnonymous
+                    ? "Anonymous by default"
+                    : "Public by default"}
+                </p>
+
+              </div>
+
+            </div>
+
+            <p className="mt-2 text-[11px] leading-5 text-[#64756a]">
+              Choose how your name appears whenever
+              you publish a question or answer.
+            </p>
+
+            <Link
+              href="/onboarding"
+              className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[#34785a] hover:underline"
+            >
+              Manage preferences
+              <ArrowRight size={13} />
+            </Link>
+
+          </section>
+
+          {/* Community guidelines */}
+
+          <section className={cardClass}>
+
+            <div className="flex items-center gap-2">
+
+              <Lightbulb
+                size={17}
+                className="text-[#34785a]"
+              />
+
+              <h2 className="text-xs font-semibold">
+                Community guidelines
+              </h2>
+
+            </div>
+
+            <ol className="mt-3 space-y-2">
+
+              {[
+                "Share practical and relevant advice.",
+                "Respect other sellers and their privacy.",
+                "Avoid spam and misleading information.",
+                "Protect confidential customer data.",
+              ].map((rule, index) => (
+                <li
+                  key={rule}
+                  className="flex items-start gap-2"
+                >
+
+                  <span className="text-[10px] font-semibold text-[#34785a]">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+
+                  <span className="text-[11px] leading-5 text-[#64756a]">
+                    {rule}
+                  </span>
+
+                </li>
+              ))}
+
+            </ol>
+
+          </section>
+
+          {/* Sidebar footer */}
+
+          <div className="px-1 text-[10px] leading-5 text-[#879389]">
+
+            <p className="text-xs font-bold text-[#102e25]">
+              consult.
+            </p>
+
+            <p className="mt-1">
+              Built for sellers.
+              <br />
+              Powered by community.
+            </p>
+
+          </div>
+
+        </aside>
 
       </div>
 
-      {/* ========================================
-          LOCAL ANIMATIONS
-      ======================================== */}
-
-      <style jsx>{`
-        .dashboard-enter {
-          animation: dashboardEnter 0.4s
-            cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-
-        @keyframes dashboardEnter {
-          from {
-            opacity: 0;
-            transform: translateY(10px);
-          }
-
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .dashboard-enter {
-            animation: none;
-          }
-        }
-      `}</style>
-
-    </PageShell>
+    </div>
   );
 }

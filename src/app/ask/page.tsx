@@ -1058,3 +1058,4 @@ export default function AskPage() {
     </PageShell>
   );
 }
+import SimilarQuestions from "@/components/SimilarQuestions";

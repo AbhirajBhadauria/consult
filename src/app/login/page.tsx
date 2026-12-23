@@ -1,458 +1,383 @@
 
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+
+// NATIVE SVG ICONS
+
+function Icon({
+  name,
+  size = 18,
+  className = "",
+}: {
+  name: string;
+  size?: number;
+  className?: string;
+}) {
+  const paths: Record<string, string> = {
+    mail:
+      "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M22 6l-10 7L2 6",
+
+    lock:
+      "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z M7 11V7a5 5 0 0 1 10 0v4",
+
+    eye:
+      "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+
+    eyeOff:
+      "M3 3l18 18 M10.6 10.6a2 2 0 0 0 2.8 2.8 M9 5.4A11 11 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.7 M6 6.5C3.4 8.6 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8",
+
+    arrow:
+      "M5 12h14 M12 5l7 7-7 7",
+
+    external:
+      "M7 17 17 7 M7 7h10v10",
+
+    shield:
+      "M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11 M9 12l2 2 4-4",
+
+    alert:
+      "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 8v4 M12 16h.01",
+
+    loader:
+      "M12 2a10 10 0 1 1-10 10",
+  };
+
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d={paths[name] || paths.arrow} />
+    </svg>
+  );
+}
+
+// LOGIN PAGE
 
 export default function LoginPage() {
   const router = useRouter();
 
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  const validPhone = /^[6-9]\d{9}$/.test(phone);
+  const [showPassword, setShowPassword] =
+    useState(false);
 
-  async function login(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  const [loading, setLoading] =
+    useState(false);
 
-    if (loading) return;
+  const [error, setError] =
+    useState("");
 
-    setMessage("");
+  const loginLock = useRef(false);
 
-    if (!validPhone) {
-      setMessage("Enter a valid 10-digit mobile number.");
+  // LOGIN FUNCTION
+
+  async function handleLogin(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    if (loginLock.current) return;
+
+    setError("");
+
+    const cleanEmail =
+      email.trim().toLowerCase();
+
+    const validEmail =
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+        cleanEmail
+      );
+
+    if (!validEmail) {
+      setError(
+        "Please enter a valid email address."
+      );
       return;
     }
 
     if (!password) {
-      setMessage("Please enter your password.");
+      setError("Please enter your password.");
       return;
     }
 
+    loginLock.current = true;
     setLoading(true);
 
     try {
-      const { data, error } =
+      // AUTHENTICATE USER
+
+      const { data, error: authError } =
         await supabase.auth.signInWithPassword({
-          phone: "+91" + phone,
+          email: cleanEmail,
           password,
         });
 
-      if (error || !data.user) {
-        setMessage(
-          "Unable to sign in. Check your mobile number and password."
+      if (authError || !data.user) {
+        setError(
+          "Unable to sign in. Check your email and password."
         );
         return;
       }
 
-      const { data: profile, error: profileError } =
-        await supabase
-          .from("profiles")
-          .select("id")
-          .eq("id", data.user.id)
-          .maybeSingle();
+      // CHECK SELLER PROFILE
+
+      const {
+        data: profile,
+        error: profileError,
+      } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", data.user.id)
+        .maybeSingle();
 
       if (profileError) {
-        setMessage(
-          "Login successful, but your profile could not be loaded. Please try again."
+        setError(
+          "Signed in, but unable to load your profile. Please try again."
         );
         return;
       }
 
-      router.replace(profile ? "/home" : "/onboarding");
+      // REDIRECT USER
+
+      router.replace(
+        profile ? "/home" : "/onboarding"
+      );
+
       router.refresh();
 
     } catch {
-      setMessage(
-        "Something went wrong. Check your internet connection and try again."
+      setError(
+        "Something went wrong. Please try again."
       );
+
     } finally {
+      loginLock.current = false;
       setLoading(false);
     }
   }
 
+  // INTERFACE
+
   return (
-    <main className="min-h-screen bg-[#f3f5ee] p-3 text-[#102e25] sm:p-5">
+    <main className="relative flex min-h-dvh flex-col overflow-hidden bg-[#f7f8f4] text-[#102e25]">
 
-      <div className="mx-auto grid min-h-[calc(100vh-40px)] max-w-[1600px] gap-5 lg:grid-cols-2">
+      {/* BACKGROUND DECORATION */}
 
-        {/* =================================
-            LEFT BRANDING SECTION
-        ================================= */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-48 -top-48 h-96 w-96 rounded-full bg-[#d6f77b]/20 blur-3xl"
+      />
 
-        <section className="relative isolate hidden overflow-hidden rounded-3xl bg-[#102e25] p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-48 -right-48 h-96 w-96 rounded-full bg-[#34785a]/10 blur-3xl"
+      />
 
-          {/* Background effects */}
+      {/* HEADER */}
 
-          <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-lime-400/20 blur-3xl" />
+      <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-5 py-5 sm:px-10">
 
-          <div className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-emerald-400/20 blur-3xl" />
+        <Link
+          href="/"
+          aria-label="Consult homepage"
+          className="text-3xl font-black tracking-[-0.07em] sm:text-4xl"
+        >
+          consult
+          <span className="text-[#80a94a]">
+            .
+          </span>
+        </Link>
 
-          <div
-            className="pointer-events-none absolute inset-0 opacity-20"
-            style={{
-              backgroundImage:
-                "linear-gradient(#ffffff20 1px, transparent 1px), linear-gradient(90deg, #ffffff20 1px, transparent 1px)",
-              backgroundSize: "48px 48px",
-            }}
-          />
+        <div className="flex items-center gap-2">
 
-          <div className="pointer-events-none absolute -right-40 top-1/3 h-96 w-96 rounded-full border border-white/10" />
-
-          <div className="pointer-events-none absolute -right-32 top-1/3 h-80 w-80 rounded-full border border-white/10" />
-
-          {/* Logo */}
+          <span className="hidden text-xs text-gray-500 sm:inline">
+            New here?
+          </span>
 
           <Link
-            href="/"
-            className="relative flex w-fit items-center gap-3"
+            href="/signup"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#dce4d8] bg-white px-4 py-2 text-xs font-semibold transition hover:border-[#34785a] hover:bg-[#edf3e8]"
           >
+            Sign up
 
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#d6f77b] text-2xl font-black text-[#102e25]">
-              C.
-            </div>
-
-            <span className="text-3xl font-black tracking-tighter">
-              consult<span className="text-[#d6f77b]">.</span>
-            </span>
-
+            <Icon
+              name="external"
+              size={13}
+            />
           </Link>
 
-          {/* Main Branding Content */}
+        </div>
 
-          <div className="relative py-12">
+      </header>
 
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold tracking-wider text-[#d6f77b]">
+      {/* CENTER CONTENT */}
 
-              <span className="h-2 w-2 animate-pulse rounded-full bg-[#d6f77b]" />
+      <section className="relative z-10 flex flex-1 items-center justify-center px-4 py-6">
 
-              THE SELLER COMMUNITY
+        <div className="w-full max-w-[410px]">
+
+          {/* LOGIN CARD */}
+
+          <div className="rounded-2xl border border-[#dce4d8] bg-white p-6 shadow-[0_8px_40px_rgba(16,46,37,0.05)] sm:p-8">
+
+            {/* WELCOME ICON */}
+
+            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[#edf3e8] text-[#34785a]">
+
+              <Icon
+                name="arrow"
+                size={23}
+              />
 
             </div>
 
-            <h1 className="mt-8 text-5xl font-black leading-tight tracking-tighter xl:text-7xl">
+            {/* HEADING */}
 
-              Great businesses aren&apos;t built alone.
-
-              <span className="mt-2 block text-[#d6f77b]">
-                Grow together.
-              </span>
-
+            <h1 className="text-[30px] font-bold leading-tight tracking-[-0.04em]">
+              Welcome back.
             </h1>
 
-            <p className="mt-6 max-w-lg text-base leading-relaxed text-[#bfd2c5] xl:text-lg">
-
-              Connect with experienced sellers, solve real
-              business challenges and make better decisions
-              with the power of community.
-
+            <p className="mt-1.5 text-xs leading-5 text-gray-500 sm:text-sm">
+              Good to have you back in the community.
             </p>
 
-            {/* Sample Community Card */}
+            {/* ERROR MESSAGE */}
 
-            <div className="mt-10 max-w-md rounded-3xl border border-white/15 bg-white/10 p-6 shadow-2xl backdrop-blur-xl transition-transform duration-300 hover:-translate-y-1">
-
-              <div className="flex items-center gap-3">
-
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#d6f77b] text-sm font-black text-[#102e25]">
-                  AS
-                </div>
-
-                <div className="flex-1">
-
-                  <p className="text-sm font-bold">
-                    Anonymous Seller
-                  </p>
-
-                  <p className="mt-1 text-xs text-[#bfd2c5]">
-                    Example community discussion
-                  </p>
-
-                </div>
-
-                <span className="rounded-full bg-[#d6f77b]/15 px-3 py-1 text-xs font-bold text-[#d6f77b]">
-                  Meesho
-                </span>
-
-              </div>
-
-              <p className="mt-5 text-lg font-semibold leading-relaxed">
-
-                How can I reduce returns without losing sales?
-
-              </p>
-
-              <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4">
-
-                <span className="text-xs text-[#bfd2c5]">
-                  Shipping &amp; RTO
-                </span>
-
-                <Link
-                  href="/library"
-                  className="text-xs font-bold text-[#d6f77b] hover:underline"
-                >
-                  Explore discussions →
-                </Link>
-
-              </div>
-
-            </div>
-
-            {/* Benefits */}
-
-            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-4">
-
-              {[
-                "Seller community",
-                "Practical insights",
-                "Privacy-first approach",
-              ].map((item) => (
-
-                <div
-                  key={item}
-                  className="flex items-center gap-2 text-xs text-[#bfd2c5]"
-                >
-
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#d6f77b]/15 text-[#d6f77b]">
-                    ✓
-                  </span>
-
-                  {item}
-
-                </div>
-
-              ))}
-
-            </div>
-
-          </div>
-
-          {/* Branding Footer */}
-
-          <div className="relative flex items-center justify-between border-t border-white/10 pt-6 text-xs text-[#bfd2c5]">
-
-            <span>© Consult</span>
-
-            <span>Built for sellers.</span>
-
-          </div>
-
-        </section>
-
-        {/* =================================
-            RIGHT LOGIN SECTION
-        ================================= */}
-
-        <section className="flex min-w-0 flex-col rounded-3xl border border-[#e0e6dc] bg-white p-6 sm:p-10 xl:p-14">
-
-          {/* Top Navigation */}
-
-          <div className="flex items-center justify-between gap-3">
-
-            <Link
-              href="/"
-              className="group flex items-center gap-2 text-sm font-semibold text-[#52665b] transition-colors hover:text-[#102e25]"
-            >
-
-              <span className="transition-transform group-hover:-translate-x-1">
-                ←
-              </span>
-
-              Back to home
-
-            </Link>
-
-            <Link
-              href="/signup"
-              className="rounded-full border border-[#dce4d8] px-4 py-2 text-xs font-bold transition-colors hover:bg-[#edf8d5]"
-            >
-              Create account
-            </Link>
-
-          </div>
-
-          {/* Mobile Logo */}
-
-          <Link
-            href="/"
-            className="mt-10 flex items-center justify-center gap-3 lg:hidden"
-          >
-
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#102e25] text-xl font-black text-[#d6f77b]">
-              C.
-            </div>
-
-            <span className="text-3xl font-black tracking-tighter">
-              consult.
-            </span>
-
-          </Link>
-
-          {/* Login Form Container */}
-
-          <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-12">
-
-            {/* Lock Icon */}
-
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#dce9c3] bg-[#edf8d5]">
-
-              <svg
-                width="29"
-                height="29"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+            {error && (
+              <div
+                role="alert"
+                className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-700"
               >
-                <rect x="4" y="11" width="16" height="10" rx="3" />
-                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                <path d="M12 15v2" />
-              </svg>
 
-            </div>
+                <Icon
+                  name="alert"
+                  size={16}
+                  className="mt-0.5 shrink-0"
+                />
 
-            <p className="mt-7 text-xs font-bold tracking-widest text-[#527b43]">
-              YOUR SELLER JOURNEY CONTINUES
-            </p>
+                <p>{error}</p>
 
-            <h2 className="mt-3 text-4xl font-black tracking-tighter sm:text-5xl">
+              </div>
+            )}
 
-              Welcome back<span className="text-[#80a94a]">.</span>
-
-            </h2>
-
-            <p className="mt-4 text-sm leading-relaxed text-[#64756a]">
-
-              Enter your mobile number and password to
-              access your Consult account.
-
-            </p>
-
-            {/* Login Form */}
+            {/* LOGIN FORM */}
 
             <form
-              onSubmit={login}
-              className="mt-9 space-y-6"
+              onSubmit={handleLogin}
+              className="mt-6 space-y-4"
             >
 
-              {/* Mobile Number */}
+              {/* EMAIL FIELD */}
 
               <div>
 
                 <label
-                  htmlFor="phone"
-                  className="text-sm font-bold"
+                  htmlFor="email"
+                  className="mb-1.5 block text-xs font-semibold"
                 >
-                  Mobile number
+                  Email address
                 </label>
 
-                <div className="mt-3 flex overflow-hidden rounded-xl border-2 border-[#dce4d8] bg-[#f7f9f5] transition-all focus-within:border-[#80a94a] focus-within:ring-4 focus-within:ring-[#80a94a]/10">
+                <div className="flex items-center gap-3 rounded-xl border border-[#dce4d8] bg-[#fafbf9] px-3.5 transition focus-within:border-[#34785a] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#34785a]/10">
 
-                  <div className="flex shrink-0 items-center gap-2 border-r border-[#dce4d8] px-4 text-sm font-bold">
-
-                    <span>🇮🇳</span>
-
-                    +91
-
-                  </div>
-
-                  <input
-                    id="phone"
-                    type="tel"
-                    inputMode="numeric"
-                    autoComplete="tel-national"
-                    required
-                    maxLength={10}
-                    pattern="[6-9][0-9]{9}"
-                    value={phone}
-                    disabled={loading}
-                    onChange={(e) => {
-                      setPhone(
-                        e.target.value
-                          .replace(/\D/g, "")
-                          .slice(0, 10)
-                      );
-                      setMessage("");
-                    }}
-                    placeholder="98765 43210"
-                    className="w-full min-w-0 bg-transparent px-4 py-4 text-sm font-medium text-[#102e25] outline-none"
+                  <Icon
+                    name="mail"
+                    size={17}
+                    className="shrink-0 text-[#84928a]"
                   />
 
-                  {validPhone && (
-
-                    <span className="flex items-center pr-4 font-bold text-green-700">
-                      ✓
-                    </span>
-
-                  )}
-
-                </div>
-
-                <div className="mt-2 flex items-center justify-between gap-2">
-
-                  <span className="text-xs text-[#64756a]">
-                    Enter your registered mobile number.
-                  </span>
-
-                  <span className="text-xs tabular-nums text-[#64756a]">
-                    {phone.length}/10
-                  </span>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    value={email}
+                    onChange={(event) => {
+                      setEmail(event.target.value);
+                      setError("");
+                    }}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    maxLength={254}
+                    required
+                    disabled={loading}
+                    className="h-12 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-gray-400 disabled:opacity-60"
+                  />
 
                 </div>
 
               </div>
 
-              {/* Password */}
+              {/* PASSWORD FIELD */}
 
               <div>
 
-                <div className="flex items-center justify-between gap-3">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
 
                   <label
                     htmlFor="password"
-                    className="text-sm font-bold"
+                    className="text-xs font-semibold"
                   >
                     Password
                   </label>
 
                   <Link
                     href="/forgot-password"
-                    className="text-xs font-bold text-[#34785a] hover:underline"
+                    className="text-[11px] font-semibold text-[#34785a] hover:underline"
                   >
                     Forgot password?
                   </Link>
 
                 </div>
 
-                <div className="mt-3 flex items-center overflow-hidden rounded-xl border-2 border-[#dce4d8] bg-[#f7f9f5] transition-all focus-within:border-[#80a94a] focus-within:ring-4 focus-within:ring-[#80a94a]/10">
+                <div className="flex items-center gap-3 rounded-xl border border-[#dce4d8] bg-[#fafbf9] px-3.5 transition focus-within:border-[#34785a] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#34785a]/10">
+
+                  <Icon
+                    name="lock"
+                    size={17}
+                    className="shrink-0 text-[#84928a]"
+                  />
 
                   <input
                     id="password"
-                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    type={
+                      showPassword
+                        ? "text"
+                        : "password"
+                    }
+                    value={password}
+                    onChange={(event) => {
+                      setPassword(event.target.value);
+                      setError("");
+                    }}
+                    placeholder="Enter your password"
                     autoComplete="current-password"
                     required
                     disabled={loading}
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      setMessage("");
-                    }}
-                    placeholder="Enter your password"
-                    className="w-full min-w-0 bg-transparent px-4 py-4 text-sm text-[#102e25] outline-none"
+                    className="h-12 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-gray-400 disabled:opacity-60"
                   />
 
                   <button
                     type="button"
+                    disabled={loading}
                     aria-label={
                       showPassword
                         ? "Hide password"
@@ -460,48 +385,21 @@ export default function LoginPage() {
                     }
                     aria-pressed={showPassword}
                     onClick={() =>
-                      setShowPassword(!showPassword)
+                      setShowPassword(
+                        (previous) => !previous
+                      )
                     }
-                    className="mr-2 rounded-lg p-3 text-[#64756a] transition-colors hover:bg-[#e4ecdf] hover:text-[#102e25]"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#84928a] transition hover:bg-[#edf3e8] hover:text-[#34785a] disabled:opacity-50"
                   >
 
-                    {showPassword ? (
-
-                      <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="m3 3 18 18" />
-                        <path d="M10.6 10.7a2 2 0 0 0 2.7 2.7" />
-                        <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6 0 10 7 10 7a16 16 0 0 1-3 3.7" />
-                        <path d="M6.2 6.2C3.5 8.1 2 12 2 12s4 7 10 7a10 10 0 0 0 4-.8" />
-                      </svg>
-
-                    ) : (
-
-                      <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-
-                    )}
+                    <Icon
+                      name={
+                        showPassword
+                          ? "eyeOff"
+                          : "eye"
+                      }
+                      size={17}
+                    />
 
                   </button>
 
@@ -509,50 +407,24 @@ export default function LoginPage() {
 
               </div>
 
-              {/* Error Message */}
-
-              {message && (
-
-                <div
-                  role="alert"
-                  className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4"
-                >
-
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-100 text-sm font-bold text-red-700">
-                    !
-                  </span>
-
-                  <div>
-
-                    <p className="text-sm font-bold text-red-800">
-                      Unable to continue
-                    </p>
-
-                    <p className="mt-1 text-xs leading-relaxed text-red-700">
-                      {message}
-                    </p>
-
-                  </div>
-
-                </div>
-
-              )}
-
-              {/* Login Button */}
+              {/* SIGN IN BUTTON */}
 
               <button
                 type="submit"
-                disabled={
-                  loading || !validPhone || !password
-                }
-                className="group flex w-full items-center justify-center gap-3 rounded-xl bg-[#102e25] px-6 py-4 text-sm font-bold text-white shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#285b47] hover:shadow-xl active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+                disabled={loading}
+                aria-busy={loading}
+                className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#102e25] text-sm font-semibold text-white transition hover:bg-[#285b47] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#34785a] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
               >
 
                 {loading ? (
 
                   <>
 
-                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-[#d6f77b]" />
+                    <Icon
+                      name="loader"
+                      size={17}
+                      className="animate-spin"
+                    />
 
                     Signing in...
 
@@ -562,11 +434,13 @@ export default function LoginPage() {
 
                   <>
 
-                    Sign in to Consult
+                    Sign in
 
-                    <span className="text-xl text-[#d6f77b] transition-transform group-hover:translate-x-1">
-                      →
-                    </span>
+                    <Icon
+                      name="arrow"
+                      size={17}
+                      className="text-[#d6f77b] transition-transform group-hover:translate-x-1"
+                    />
 
                   </>
 
@@ -576,73 +450,88 @@ export default function LoginPage() {
 
             </form>
 
-            {/* Divider */}
+            {/* DIVIDER */}
 
-            <div className="my-8 flex items-center gap-4">
+            <div className="my-5 flex items-center gap-3">
 
-              <div className="h-px flex-1 bg-[#e0e6dc]" />
+              <div className="h-px flex-1 bg-[#e7ebe4]" />
 
-              <span className="text-xs font-medium text-[#819087]">
-                NEW TO CONSULT?
+              <span className="text-[11px] text-gray-400">
+                New to Consult?
               </span>
 
-              <div className="h-px flex-1 bg-[#e0e6dc]" />
+              <div className="h-px flex-1 bg-[#e7ebe4]" />
 
             </div>
 
-            {/* Create Account */}
+            {/* CREATE ACCOUNT */}
 
             <Link
               href="/signup"
-              className="group flex items-center justify-center gap-3 rounded-xl border-2 border-[#dce4d8] px-5 py-4 text-sm font-bold transition-all hover:border-[#80a94a] hover:bg-[#edf8d5]"
+              className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#d6f77b] text-sm font-bold text-[#102e25] transition hover:bg-[#c5e969] active:scale-[0.99]"
             >
 
-              Create your seller account
+              Create an account
 
-              <span className="transition-transform group-hover:translate-x-1">
-                →
-              </span>
+              <Icon
+                name="arrow"
+                size={16}
+                className="transition-transform group-hover:translate-x-1"
+              />
 
             </Link>
 
-            {/* Security Note */}
+            {/* PRIVACY MESSAGE */}
 
-            <div className="mt-7 flex items-center justify-center gap-2 text-xs text-[#64756a]">
+            <div className="mt-5 flex items-center justify-center gap-1.5">
 
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#34785a"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" />
-                <path d="m9 12 2 2 4-4" />
-              </svg>
+              <Icon
+                name="shield"
+                size={14}
+                className="shrink-0 text-[#34785a]"
+              />
 
-              Authentication powered by Supabase
+              <p className="text-[11px] text-gray-500">
+                Your privacy comes first.
+              </p>
 
             </div>
 
           </div>
 
-          {/* Footer */}
+          {/* BRAND TAGLINE */}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e0e6dc] pt-5 text-xs text-[#64756a]">
+          <div className="mt-5 text-center">
 
-            <span>© Consult</span>
+            <p className="text-xs font-semibold tracking-tight text-[#34785a]">
+              Real experiences. Better decisions.
+            </p>
 
-            <span>Made for ambitious sellers.</span>
+            <p className="mt-1.5 text-[11px] text-gray-400">
+              A community built for sellers.
+            </p>
 
           </div>
 
-        </section>
+        </div>
 
-      </div>
+      </section>
+
+      {/* FOOTER */}
+
+      <footer className="relative z-10 px-4 py-4 text-center">
+
+        <p className="text-[10px] text-gray-400">
+
+        © {new Date().getFullYear()} Consult
+
+          <span className="mx-2">·</span>
+
+          Seller Community
+
+        </p>
+
+      </footer>
 
     </main>
   );

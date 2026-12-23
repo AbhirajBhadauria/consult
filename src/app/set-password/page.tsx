@@ -1,59 +1,122 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+
+// ICONS
+
+function Icon({
+  name,
+  size = 18,
+  className = "",
+}: {
+  name: string;
+  size?: number;
+  className?: string;
+}) {
+  const paths: Record<string, string> = {
+    lock: "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z M7 11V7a5 5 0 0 1 10 0v4",
+
+    shield: "M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11 M9 12l2 2 4-4",
+
+    check: "m5 12 4 4L19 6",
+
+    circleCheck: "M22 11.1V12a10 10 0 1 1-5.9-9.1 M22 4 12 14l-3-3",
+
+    circle: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z",
+
+    eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+
+    eyeOff: "M3 3l18 18 M9 5.4A11 11 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.7 M6 6.5C3.4 8.6 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8",
+
+    arrow: "M5 12h14 M12 5l7 7-7 7",
+
+    back: "m12 19-7-7 7-7 M5 12h14",
+
+    loader: "M12 2a10 10 0 1 1-10 10",
+
+    alert: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 8v4 M12 16h.01",
+  };
+
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d={paths[name] || paths.lock} />
+    </svg>
+  );
+}
+
+// STYLES
+
+const fieldClass =
+  "flex items-center gap-3 rounded-xl border border-[#dce4d8] bg-[#fafbf9] px-3.5 transition focus-within:border-[#34785a] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#34785a]/10";
+
+const inputClass =
+  "h-12 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-gray-400 disabled:opacity-60";
+
+const primaryButton =
+  "flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#102e25] text-sm font-semibold text-white transition hover:bg-[#285b47] disabled:cursor-not-allowed disabled:opacity-40";
+
+// MAIN PAGE
 
 export default function SetPasswordPage() {
   const router = useRouter();
 
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [message, setMessage] = useState("");
+  const [confirmPassword, setConfirmPassword] =
+    useState("");
+
+  const [showPassword, setShowPassword] =
+    useState(false);
+
+  const [showConfirm, setShowConfirm] =
+    useState(false);
+
+  const [email, setEmail] = useState("");
+  const [userId, setUserId] = useState("");
+
+  const [checking, setChecking] = useState(true);
+  const [authorized, setAuthorized] = useState(false);
+
   const [loading, setLoading] = useState(false);
-  const [ready, setReady] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    async function checkUser() {
-      try {
-        const { data, error } = await supabase.auth.getUser();
+  const submitLock = useRef(false);
 
-        if (error || !data.user) {
-          router.replace("/login");
-          return;
-        }
-
-        setReady(true);
-      } catch {
-        setMessage("Unable to verify your session.");
-      }
-    }
-
-    void checkUser();
-  }, [router]);
+  // PASSWORD REQUIREMENTS
 
   const requirements = [
     {
-      label: "At least 8 characters",
+      label: "8+ characters",
       valid: password.length >= 8,
     },
     {
-      label: "Uppercase and lowercase letters",
-      valid: /[A-Z]/.test(password) && /[a-z]/.test(password),
+      label: "Uppercase letter",
+      valid: /[A-Z]/.test(password),
     },
     {
-      label: "At least one number",
-      valid: /\d/.test(password),
+      label: "Lowercase letter",
+      valid: /[a-z]/.test(password),
     },
     {
-      label: "At least one special character",
-      valid: /[^a-zA-Z0-9\s]/.test(password),
+      label: "One number",
+      valid: /[0-9]/.test(password),
     },
   ];
 
@@ -61,552 +124,761 @@ export default function SetPasswordPage() {
     (item) => item.valid
   ).length;
 
-  const matches =
-    confirmPassword.length > 0 &&
+  const isStrong = strength === requirements.length;
+
+  const passwordsMatch =
+    password.length > 0 &&
     password === confirmPassword;
 
-  async function savePassword(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  const canSubmit =
+    authorized &&
+    !checking &&
+    !loading &&
+    !success &&
+    isStrong &&
+    passwordsMatch;
 
-    if (loading || success) return;
+  // CHECK AUTHENTICATED SESSION
 
-    setMessage("");
+  useEffect(() => {
+    let active = true;
 
-    if (password.length < 8) {
-      setMessage("Password must contain at least 8 characters.");
+    async function checkSession() {
+      try {
+        const {
+          data: { user },
+          error: authError,
+        } = await supabase.auth.getUser();
+
+        if (!active) return;
+
+        if (
+          authError ||
+          !user ||
+          !user.email ||
+          !user.email_confirmed_at
+        ) {
+          router.replace("/login");
+          return;
+        }
+
+        setEmail(user.email);
+        setUserId(user.id);
+        setAuthorized(true);
+
+      } catch {
+        if (active) {
+          router.replace("/login");
+        }
+
+      } finally {
+        if (active) {
+          setChecking(false);
+        }
+      }
+    }
+
+    void checkSession();
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  // SAVE PASSWORD
+
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    if (
+      submitLock.current ||
+      !authorized ||
+      checking ||
+      success
+    ) {
       return;
     }
 
-    if (!matches) {
-      setMessage("Passwords do not match.");
+    setError("");
+
+    if (!isStrong) {
+      setError(
+        "Please meet all password requirements."
+      );
       return;
     }
 
+    if (!passwordsMatch) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    submitLock.current = true;
     setLoading(true);
 
     try {
-      const { data, error: authError } =
-        await supabase.auth.getUser();
+      // VERIFY CURRENT USER
 
-      if (authError || !data.user) {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (
+        authError ||
+        !user ||
+        !user.email_confirmed_at ||
+        user.id !== userId ||
+        user.email !== email
+      ) {
+        setAuthorized(false);
         router.replace("/login");
         return;
       }
 
-      const { error } = await supabase.auth.updateUser({
-        password,
-      });
+      // UPDATE PASSWORD
 
-      if (error) {
-        setMessage(error.message);
-        return;
-      }
-
-      setSuccess(true);
-      setPassword("");
-      setConfirmPassword("");
-
-      const { error: logoutError } =
-        await supabase.auth.signOut({
-          scope: "global",
+      const { error: updateError } =
+        await supabase.auth.updateUser({
+          password,
         });
 
-      if (logoutError) {
-        setMessage("Password saved. Please retry signing out.");
-      }
-    } catch {
-      setMessage("Unable to complete the request. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function returnToLogin() {
-    setLoading(true);
-    setMessage("");
-
-    try {
-      const { error } = await supabase.auth.signOut({
-        scope: "global",
-      });
-
-      if (error && error.name !== "AuthSessionMissingError") {
-        setMessage("Unable to sign out. Please try again.");
+      if (updateError) {
+        setError(updateError.message);
         return;
       }
 
-      router.replace("/login");
-      router.refresh();
+      setPassword("");
+      setConfirmPassword("");
+      setShowPassword(false);
+      setShowConfirm(false);
+      setSuccess(true);
+
+      // SIGN OUT EXISTING SESSIONS
+
+      try {
+        const { error: signOutError } =
+          await supabase.auth.signOut({
+            scope: "global",
+          });
+
+        if (signOutError) {
+          setError(
+            "Password saved, but automatic sign-out failed."
+          );
+        }
+
+      } catch {
+        setError(
+          "Password saved, but automatic sign-out failed."
+        );
+      }
+
     } catch {
-      setMessage("Unable to continue. Please try again.");
+      setError(
+        "Unable to update your password. Please try again."
+      );
+
     } finally {
+      submitLock.current = false;
       setLoading(false);
     }
   }
 
+  // INTERFACE
+
   return (
-    <main className="min-h-screen bg-[#f3f5ee] p-4 text-[#102e25]">
+    <main className="relative flex min-h-dvh flex-col overflow-hidden bg-[#f7f8f4] text-[#102e25]">
 
-      <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-2">
+      {/* BACKGROUND */}
 
-        {/* Left Branding Panel */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-48 -top-48 h-96 w-96 rounded-full bg-[#d6f77b]/20 blur-3xl"
+      />
 
-        <section className="relative hidden min-h-screen overflow-hidden rounded-3xl bg-[#102e25] p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-48 -right-48 h-96 w-96 rounded-full bg-[#34785a]/10 blur-3xl"
+      />
 
-          <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-lime-400/20 blur-3xl" />
+      {/* HEADER */}
 
-          <Link
-            href="/"
-            className="relative flex items-center gap-3"
-          >
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#d6f77b] text-2xl font-black text-[#102e25]">
-              C.
-            </div>
+      <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-5 py-5 sm:px-10">
 
-            <span className="text-3xl font-black">
-              consult.
-            </span>
-          </Link>
+        <Link
+          href="/"
+          aria-label="Consult homepage"
+          className="text-3xl font-black tracking-[-0.07em] sm:text-4xl"
+        >
+          consult
+          <span className="text-[#80a94a]">.</span>
+        </Link>
 
-          <div className="relative py-12">
+        <Link
+          href="/login"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#dce4d8] bg-white px-4 py-2 text-xs font-semibold transition hover:bg-[#edf3e8]"
+        >
+          <Icon name="back" size={14} />
+          Back to login
+        </Link>
 
-            <span className="rounded-full bg-white/10 px-4 py-2 text-xs font-bold tracking-widest text-[#d6f77b]">
-              ACCOUNT SECURITY
-            </span>
+      </header>
 
-            <h1 className="mt-8 text-5xl font-black leading-tight tracking-tight">
+      {/* CENTER CONTENT */}
 
-              Your business.
+      <section className="relative z-10 flex flex-1 items-center justify-center px-4 py-4">
 
-              <span className="mt-2 block text-[#d6f77b]">
-                Your protection.
-              </span>
+        <div className="w-full max-w-[410px]">
 
-            </h1>
+          <div className="rounded-2xl border border-[#dce4d8] bg-white p-6 shadow-[0_8px_40px_rgba(16,46,37,0.05)] sm:p-7">
 
-            <p className="mt-6 leading-relaxed text-green-100">
-              Protect your account with a strong password
-              and continue your seller journey with confidence.
-            </p>
+            {/* CHECKING SESSION */}
 
-            {/* Security Illustration */}
+            {checking ? (
 
-            <div className="mt-10 flex h-56 items-center justify-center rounded-3xl border border-white/10 bg-white/5">
-
-              <svg
-                viewBox="0 0 100 110"
-                width="130"
-                height="145"
-                aria-hidden="true"
+              <div
+                role="status"
+                className="flex flex-col items-center gap-3 py-10 text-center"
               >
-                <path
-                  d="M50 5 90 20v35c0 22-15 37-40 50C25 92 10 77 10 55V20Z"
-                  fill="#294b3d"
-                  stroke="#d6f77b"
-                  strokeWidth="2"
+
+                <Icon
+                  name="loader"
+                  size={28}
+                  className="animate-spin text-[#34785a]"
                 />
 
-                <rect
-                  x="31"
-                  y="48"
-                  width="38"
-                  height="32"
-                  rx="6"
-                  fill="#d6f77b"
-                />
+                <h1 className="text-lg font-bold">
+                  Verifying your session
+                </h1>
 
-                <path
-                  d="M37 48V36a13 13 0 0 1 26 0v12"
-                  stroke="#d6f77b"
-                  strokeWidth="5"
-                  fill="none"
-                />
-
-                <circle
-                  cx="50"
-                  cy="61"
-                  r="4"
-                  fill="#102e25"
-                />
-
-                <path
-                  d="M50 61v10"
-                  stroke="#102e25"
-                  strokeWidth="3"
-                />
-              </svg>
-
-            </div>
-
-            <div className="mt-8 space-y-3">
-
-              {[
-                "Use a unique and strong password",
-                "Never share your login credentials",
-                "Keep your seller account protected",
-              ].map((item) => (
-                <div
-                  key={item}
-                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-4 text-sm"
-                >
-                  <span className="font-bold text-[#d6f77b]">
-                    ✓
-                  </span>
-
-                  {item}
-                </div>
-              ))}
-
-            </div>
-
-          </div>
-
-          <footer className="border-t border-white/10 pt-5 text-xs text-green-100">
-            © Consult — Built for sellers.
-          </footer>
-
-        </section>
-
-        {/* Right Password Panel */}
-
-        <section className="flex min-h-screen flex-col rounded-3xl border border-gray-200 bg-white p-6 sm:p-10">
-
-          <header className="flex items-center justify-between">
-
-            <Link
-              href="/login"
-              className="text-sm font-semibold text-gray-500 hover:text-green-800"
-            >
-              ← Back to login
-            </Link>
-
-            <span className="rounded-full bg-lime-100 px-3 py-2 text-xs font-bold text-green-900">
-              Account security
-            </span>
-
-          </header>
-
-          <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
-
-            {!ready ? (
-
-              <div className="text-center">
-
-                {message ? (
-                  <>
-                    <p role="alert" className="text-red-600">
-                      {message}
-                    </p>
-
-                    <Link
-                      href="/login"
-                      className="mt-5 inline-block rounded-xl bg-[#102e25] px-5 py-3 text-white"
-                    >
-                      Return to Login
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-gray-200 border-t-green-700" />
-
-                    <p className="mt-5 font-semibold">
-                      Checking authentication...
-                    </p>
-                  </>
-                )}
+                <p className="text-xs text-gray-500">
+                  Please wait a moment.
+                </p>
 
               </div>
 
             ) : success ? (
 
-              <div className="text-center">
+              /* SUCCESS SCREEN */
 
-                <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-lime-100 text-5xl font-bold text-green-800">
-                  ✓
+              <div className="space-y-4 py-3 text-center">
+
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#edf3e8] text-[#34785a]">
+
+                  <Icon
+                    name="circleCheck"
+                    size={32}
+                  />
+
                 </div>
 
-                <h2 className="mt-6 text-4xl font-black">
-                  All set!
-                </h2>
+                <div>
 
-                <p className="mt-4 text-sm text-gray-500">
-                  Your password has been successfully updated.
-                  Sign in using your new password.
-                </p>
+                  <h1 className="text-2xl font-bold tracking-tight">
+                    Password saved.
+                  </h1>
 
-                {message && (
-                  <p role="alert" className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
-                    {message}
+                  <p className="mt-2 text-sm leading-6 text-gray-500">
+                    Your password has been updated.
+                    Sign in using your email and new password.
                   </p>
+
+                </div>
+
+                <div className="rounded-xl border border-[#dce4d8] bg-[#f7f8f4] p-3">
+
+                  <p className="text-[11px] text-gray-500">
+                    Your account
+                  </p>
+
+                  <p className="mt-1 break-all text-sm font-semibold">
+                    {email}
+                  </p>
+
+                </div>
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800"
+                  >
+                    {error}
+                  </div>
                 )}
 
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={returnToLogin}
-                  className="mt-8 w-full rounded-xl bg-[#102e25] p-4 font-bold text-white hover:bg-green-800 disabled:opacity-50"
+                {loading ? (
+
+                  <div
+                    role="status"
+                    className="flex items-center justify-center gap-2 py-3 text-xs text-gray-500"
+                  >
+
+                    <Icon
+                      name="loader"
+                      size={16}
+                      className="animate-spin"
+                    />
+
+                    Completing security checks...
+
+                  </div>
+
+                ) : (
+
+                  <Link
+                    href="/login"
+                    className={primaryButton}
+                  >
+
+                    Continue to login
+
+                    <Icon
+                      name="arrow"
+                      size={17}
+                      className="text-[#d6f77b]"
+                    />
+
+                  </Link>
+
+                )}
+
+              </div>
+
+            ) : !authorized ? (
+
+              /* INVALID SESSION */
+
+              <div className="space-y-4 py-5 text-center">
+
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#edf3e8] text-[#34785a]">
+                  <Icon name="lock" size={24} />
+                </div>
+
+                <h1 className="text-xl font-bold">
+                  Verification required
+                </h1>
+
+                <p className="text-sm leading-6 text-gray-500">
+                  Please verify your account before
+                  setting a password.
+                </p>
+
+                <Link
+                  href="/login"
+                  className={primaryButton}
                 >
-                  {loading
-                    ? "Please wait..."
-                    : "Continue to Login →"}
-                </button>
+                  Return to login
+                </Link>
 
               </div>
 
             ) : (
 
+              /* PASSWORD FORM */
+
               <>
 
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-lime-100">
+                {/* HEADING */}
 
-                  <svg
-                    width="30"
-                    height="30"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    aria-hidden="true"
-                  >
-                    <rect
-                      x="4"
-                      y="11"
-                      width="16"
-                      height="10"
-                      rx="3"
-                    />
-                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                    <path d="M12 15v2" />
-                  </svg>
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-[#edf3e8] text-[#34785a]">
+
+                  <Icon name="lock" size={23} />
 
                 </div>
 
-                <p className="mt-6 text-xs font-bold tracking-widest text-green-700">
-                  SECURE YOUR ACCOUNT
-                </p>
-
-                <h2 className="mt-3 text-4xl font-black tracking-tight">
+                <h1 className="text-[28px] font-bold leading-tight tracking-[-0.04em]">
                   Set your password.
-                </h2>
+                </h1>
 
-                <p className="mt-3 text-sm text-gray-500">
-                  Create a strong password for your Consult account.
+                <p className="mt-1.5 text-xs leading-5 text-gray-500 sm:text-sm">
+                  Secure your account with a new password.
                 </p>
+
+                {/* VERIFIED EMAIL */}
+
+                <div className="mt-4 flex items-center gap-3 rounded-xl border border-[#dce4d8] bg-[#f0f6eb] p-3">
+
+                  <Icon
+                    name="shield"
+                    size={21}
+                    className="shrink-0 text-[#34785a]"
+                  />
+
+                  <div className="min-w-0 flex-1">
+
+                    <p className="text-[10px] font-semibold text-[#34785a]">
+                      Verified email
+                    </p>
+
+                    <p className="mt-0.5 break-all text-xs font-semibold sm:text-sm">
+                      {email}
+                    </p>
+
+                  </div>
+
+                  <Icon
+                    name="circleCheck"
+                    size={18}
+                    className="shrink-0 text-[#34785a]"
+                  />
+
+                </div>
+
+                {/* ERROR */}
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-700"
+                  >
+
+                    <Icon
+                      name="alert"
+                      size={16}
+                      className="mt-0.5 shrink-0"
+                    />
+
+                    <p>{error}</p>
+
+                  </div>
+                )}
 
                 <form
-                  onSubmit={savePassword}
-                  className="mt-8 space-y-5"
+                  onSubmit={handleSubmit}
+                  className="mt-4 space-y-3.5"
                 >
 
-                  {/* Password Input */}
+                  {/* NEW PASSWORD */}
 
                   <div>
 
                     <label
                       htmlFor="password"
-                      className="text-sm font-bold"
+                      className="mb-1.5 block text-xs font-semibold"
                     >
-                      New Password
+                      New password
                     </label>
 
-                    <div className="mt-2 flex items-center rounded-xl border-2 border-gray-200 bg-gray-50 focus-within:border-green-600">
+                    <div className={fieldClass}>
+
+                      <Icon
+                        name="lock"
+                        size={17}
+                        className="shrink-0 text-[#84928a]"
+                      />
 
                       <input
                         id="password"
-                        type={showPassword ? "text" : "password"}
-                        required
-                        minLength={8}
-                        autoComplete="new-password"
-                        disabled={loading}
+                        name="password"
+                        type={
+                          showPassword
+                            ? "text"
+                            : "password"
+                        }
                         value={password}
-                        onChange={(e) => {
-                          setPassword(e.target.value);
-                          setMessage("");
+                        onChange={(event) => {
+                          setPassword(event.target.value);
+                          setError("");
                         }}
-                        placeholder="Enter new password"
-                        className="w-full min-w-0 bg-transparent p-4 text-sm outline-none"
+                        placeholder="Create a password"
+                        autoComplete="new-password"
+                        minLength={8}
+                        required
+                        disabled={loading}
+                        aria-describedby="password-requirements"
+                        className={inputClass}
                       />
 
                       <button
                         type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="px-4 text-xs font-bold text-green-800"
+                        disabled={loading}
+                        aria-label={
+                          showPassword
+                            ? "Hide password"
+                            : "Show password"
+                        }
+                        aria-pressed={showPassword}
+                        onClick={() =>
+                          setShowPassword(
+                            (previous) => !previous
+                          )
+                        }
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#84928a] hover:bg-[#edf3e8] hover:text-[#34785a]"
                       >
-                        {showPassword ? "Hide" : "Show"}
+
+                        <Icon
+                          name={
+                            showPassword
+                              ? "eyeOff"
+                              : "eye"
+                          }
+                          size={17}
+                        />
+
                       </button>
 
                     </div>
 
                   </div>
 
-                  {/* Password Strength */}
+                  {/* PASSWORD REQUIREMENTS */}
 
-                  <div>
+                  <div id="password-requirements">
 
-                    <div className="flex justify-between text-xs">
+                    <div className="flex items-center justify-between gap-2">
 
-                      <span className="text-gray-500">
-                        Password strength
+                      <span className="text-[11px] text-gray-500">
+                        Password requirements
                       </span>
 
-                      <span className="font-bold text-green-800">
-                        {password.length === 0
-                          ? "Not entered"
-                          : strength <= 1
-                            ? "Weak"
-                            : strength === 2
-                              ? "Fair"
-                              : strength === 3
-                                ? "Good"
-                                : "Strong"}
+                      <span
+                        className={`text-[11px] font-semibold ${
+                          isStrong
+                            ? "text-[#34785a]"
+                            : "text-gray-500"
+                        }`}
+                      >
+                        {strength}/4 met
                       </span>
 
                     </div>
 
-                    <div className="mt-2 grid grid-cols-4 gap-2">
+                    {/* PROGRESS BAR */}
 
-                      {[0, 1, 2, 3].map((index) => (
+                    <div
+                      role="progressbar"
+                      aria-label="Password requirements met"
+                      aria-valuemin={0}
+                      aria-valuemax={4}
+                      aria-valuenow={strength}
+                      className="mt-2 flex gap-1.5"
+                    >
+
+                      {[1, 2, 3, 4].map((value) => (
+
                         <div
-                          key={index}
-                          className={`h-2 rounded-full transition-colors ${
-                            index < strength
-                              ? strength <= 1
-                                ? "bg-red-500"
-                                : strength === 2
-                                  ? "bg-orange-400"
-                                  : "bg-green-600"
-                              : "bg-gray-200"
+                          key={value}
+                          className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
+                            strength >= value
+                              ? strength <= 2
+                                ? "bg-amber-400"
+                                : "bg-[#34785a]"
+                              : "bg-[#e7ebe4]"
                           }`}
                         />
+
+                      ))}
+
+                    </div>
+
+                    {/* REQUIREMENTS GRID */}
+
+                    <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-2 rounded-lg bg-[#f7f8f4] p-3">
+
+                      {requirements.map((item) => (
+
+                        <div
+                          key={item.label}
+                          className={`flex items-center gap-1.5 text-[11px] transition-colors ${
+                            item.valid
+                              ? "text-[#34785a]"
+                              : "text-gray-500"
+                          }`}
+                        >
+
+                          <Icon
+                            name={
+                              item.valid
+                                ? "circleCheck"
+                                : "circle"
+                            }
+                            size={13}
+                            className="shrink-0"
+                          />
+
+                          <span>{item.label}</span>
+
+                        </div>
+
                       ))}
 
                     </div>
 
                   </div>
 
-                  {/* Password Recommendations */}
-
-                  <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
-
-                    {requirements.map((item) => (
-                      <div
-                        key={item.label}
-                        className={`flex items-center gap-3 text-xs ${
-                          item.valid
-                            ? "font-semibold text-green-700"
-                            : "text-gray-500"
-                        }`}
-                      >
-
-                        <span>
-                          {item.valid ? "✓" : "○"}
-                        </span>
-
-                        {item.label}
-
-                      </div>
-                    ))}
-
-                  </div>
-
-                  {/* Confirm Password */}
+                  {/* CONFIRM PASSWORD */}
 
                   <div>
 
                     <label
                       htmlFor="confirm-password"
-                      className="text-sm font-bold"
+                      className="mb-1.5 block text-xs font-semibold"
                     >
-                      Confirm Password
+                      Confirm password
                     </label>
 
-                    <div className="mt-2 flex items-center rounded-xl border-2 border-gray-200 bg-gray-50 focus-within:border-green-600">
+                    <div className={fieldClass}>
+
+                      <Icon
+                        name="lock"
+                        size={17}
+                        className="shrink-0 text-[#84928a]"
+                      />
 
                       <input
                         id="confirm-password"
-                        type={showConfirm ? "text" : "password"}
-                        required
-                        autoComplete="new-password"
-                        disabled={loading}
+                        name="confirm-password"
+                        type={
+                          showConfirm
+                            ? "text"
+                            : "password"
+                        }
                         value={confirmPassword}
-                        onChange={(e) => {
-                          setConfirmPassword(e.target.value);
-                          setMessage("");
+                        onChange={(event) => {
+                          setConfirmPassword(
+                            event.target.value
+                          );
+                          setError("");
                         }}
-                        placeholder="Re-enter password"
-                        className="w-full min-w-0 bg-transparent p-4 text-sm outline-none"
+                        placeholder="Re-enter your password"
+                        autoComplete="new-password"
+                        required
+                        disabled={loading}
+                        aria-invalid={
+                          confirmPassword.length > 0 &&
+                          !passwordsMatch
+                        }
+                        className={inputClass}
                       />
+
+                      {passwordsMatch && (
+                        <Icon
+                          name="check"
+                          size={16}
+                          className="shrink-0 text-[#34785a]"
+                        />
+                      )}
 
                       <button
                         type="button"
-                        onClick={() => setShowConfirm(!showConfirm)}
-                        className="px-4 text-xs font-bold text-green-800"
+                        disabled={loading}
+                        aria-label={
+                          showConfirm
+                            ? "Hide confirmation password"
+                            : "Show confirmation password"
+                        }
+                        aria-pressed={showConfirm}
+                        onClick={() =>
+                          setShowConfirm(
+                            (previous) => !previous
+                          )
+                        }
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#84928a] hover:bg-[#edf3e8] hover:text-[#34785a]"
                       >
-                        {showConfirm ? "Hide" : "Show"}
+
+                        <Icon
+                          name={
+                            showConfirm
+                              ? "eyeOff"
+                              : "eye"
+                          }
+                          size={17}
+                        />
+
                       </button>
 
                     </div>
 
-                    {confirmPassword && (
+                    {/* MATCH STATUS */}
+
+                    {confirmPassword.length > 0 && (
+
                       <p
-                        className={`mt-2 text-xs font-semibold ${
-                          matches
-                            ? "text-green-700"
+                        aria-live="polite"
+                        className={`mt-1.5 flex items-center gap-1 text-[11px] ${
+                          passwordsMatch
+                            ? "text-[#34785a]"
                             : "text-red-600"
                         }`}
                       >
-                        {matches
-                          ? "✓ Passwords match"
+
+                        <Icon
+                          name={
+                            passwordsMatch
+                              ? "check"
+                              : "alert"
+                          }
+                          size={13}
+                        />
+
+                        {passwordsMatch
+                          ? "Passwords match"
                           : "Passwords do not match"}
+
                       </p>
+
                     )}
 
                   </div>
 
-                  {/* Error Message */}
-
-                  {message && (
-                    <p
-                      role="alert"
-                      className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-                    >
-                      {message}
-                    </p>
-                  )}
-
-                  {/* Save Password */}
+                  {/* SUBMIT BUTTON */}
 
                   <button
                     type="submit"
-                    disabled={
-                      loading ||
-                      password.length < 8 ||
-                      !matches
-                    }
-                    className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#102e25] p-4 font-bold text-white shadow-lg transition-colors hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={!canSubmit}
+                    aria-busy={loading}
+                    className={primaryButton}
                   >
 
-                    {loading && (
-                      <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                    )}
+                    {loading ? (
 
-                    {loading
-                      ? "Saving password..."
-                      : "Save Password →"}
+                      <>
+
+                        <Icon
+                          name="loader"
+                          size={17}
+                          className="animate-spin"
+                        />
+
+                        Saving password...
+
+                      </>
+
+                    ) : (
+
+                      <>
+
+                        Save password
+
+                        <Icon
+                          name="arrow"
+                          size={17}
+                          className="text-[#d6f77b]"
+                        />
+
+                      </>
+
+                    )}
 
                   </button>
 
                 </form>
 
-                <div className="mt-6 rounded-xl bg-lime-50 p-4">
+                {/* PRIVACY */}
 
-                  <p className="text-xs font-bold text-green-900">
-                    Protect your account
-                  </p>
+                <div className="mt-4 flex items-center justify-center gap-1.5">
 
-                  <p className="mt-2 text-xs leading-relaxed text-green-800">
-                    After saving your password, you will need
-                    to sign in again with your new credentials.
+                  <Icon
+                    name="shield"
+                    size={14}
+                    className="shrink-0 text-[#34785a]"
+                  />
+
+                  <p className="text-[11px] text-gray-500">
+                    Your account. Your privacy.
                   </p>
 
                 </div>
@@ -617,17 +889,35 @@ export default function SetPasswordPage() {
 
           </div>
 
-          <footer className="flex justify-between gap-3 border-t border-gray-200 pt-5 text-xs text-gray-500">
+          {/* TAGLINE */}
 
-            <span>© Consult</span>
+          <div className="mt-4 text-center">
 
-            <span>Powered by Supabase</span>
+            <p className="text-xs font-semibold text-[#34785a]">
+              Real experiences. Better decisions.
+            </p>
 
-          </footer>
+            <p className="mt-1 text-[11px] text-gray-400">
+              A community built for sellers.
+            </p>
 
-        </section>
+          </div>
 
-      </div>
+        </div>
+
+      </section>
+
+      {/* FOOTER */}
+
+      <footer className="relative z-10 px-4 py-3 text-center text-[10px] text-gray-400">
+
+        Consult
+
+        <span className="mx-2">·</span>
+
+        Seller Community
+
+      </footer>
 
     </main>
   );
