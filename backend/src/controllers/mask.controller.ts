@@ -52,7 +52,7 @@ const privacyRules = {
   very_masked: `
     Remove personal and business identifiers.
     Remove exact locations, revenue, order counts,
-    product names and selling platform names.
+    and specific product names. Preserve selling platform names because they are needed to match sellers.
     Describe the seller's problem in general terms.
     Preserve the essential meaning of the question.
   `,
@@ -103,6 +103,11 @@ export async function mask(request: Request) {
 
     const { title, description, mode } = parsed.data;
 
+    const [safeTitle, safeDescription] = await Promise.all([
+      supabase.rpc("sanitize_my_text", { p_text: title, p_mode: mode }),
+      supabase.rpc("sanitize_my_text", { p_text: description, p_mode: mode }),
+    ]);
+    if (safeTitle.error || safeDescription.error) return Response.json({error:"Privacy pre-check failed."},{status:400});
     const openai = getOpenAI();
 
     const response = await openai.responses.create({
@@ -129,8 +134,8 @@ Additional rules:
       `,
 
       input: JSON.stringify({
-        title: removePrivateInfo(title),
-        description: removePrivateInfo(description),
+        title: removePrivateInfo(String(safeTitle.data)),
+        description: removePrivateInfo(String(safeDescription.data)),
       }),
 
       text: {

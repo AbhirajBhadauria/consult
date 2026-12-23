@@ -247,6 +247,7 @@ export default function AdminPage() {
 
           <div className="flex items-center gap-3">
 
+            <Link href="/admin/tools" className="rounded-lg border px-3 py-2 text-sm font-semibold">Verification & moderation tools</Link>
             <Link
               href="/admin/reports"
               aria-label="Reported content"

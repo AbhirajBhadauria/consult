@@ -1,71 +1,96 @@
-# Consult — React + Express
+# Consult — React + Express + Supabase
 
-The frontend and backend are now independently runnable. The original Next.js application remains on the original main branch; this branch replaces its root with the two applications.
+Consult is an experience-driven, privacy-first Q&A platform for Indian online sellers. **Authentication is email-only:** email OTP, password login and recovery. No phone authentication or phone OTP has been added.
 
 ## Architecture
-- `frontend/`: React, TypeScript, Vite, React Router, Tailwind CSS; migrated existing page and component UI. No Next.js dependency.
-- `backend/`: Node.js, Express and TypeScript; configuration, routes, controllers, services and middleware. It exposes independent health endpoints, authentication and database gateways, and the migrated AI endpoints.
-- Supabase remains the hosted PostgreSQL, authentication, authorization and email-provider integration. No schema changes were applied. Brevo is still configured in Supabase, not Express.
-- The frontend uses the Supabase JS client to manage its local session; its HTTP requests are directed to the Express gateway, which forwards only the supported auth endpoints, profiles access and named RPCs to the configured Supabase project. The server uses a publishable/anon key and forwards validated-by-Supabase user bearer tokens; it never uses a service-role key. Supabase RLS and RPC permissions remain the authorization boundary.
-- OpenAI credentials stay on the backend.
 
-## Start from scratch (Node.js >= 22.12; Node 24 recommended)
+- `frontend/`: React, Vite, TypeScript, React Router and Tailwind.
+- `backend/`: independently runnable Express/TypeScript server. The gateway forwards approved Auth, read-only profile and named RPC calls using a Supabase publishable key and the user's access token.
+- Supabase PostgreSQL: private seller/business context, user-owned reviews, questions, answers, matching, voting, reputation, moderation, verification, outcomes and notifications. Privileged implementation functions live in `consult_private` with narrow grants and caller checks. Public RPC wrappers are security-invoker; direct business-table access is denied. The `profiles` table is owner-readable, and validated RPCs write profiles.
+- OpenAI: question writing with business context, contextual masking, voice transcription, cited answer summaries and playbooks. Secrets stay on the server; AI usage is limited per authenticated, email-confirmed active account.
+- Optional separate WhatsApp worker: opt-in delivery only, never authentication. The database cron job enqueues 30-day outcome reminders hourly, and a separate job cleans old review previews.
 
-In VS Code, open the repository root. Create `backend/.env` by copying `backend/.env.example`. Paste your existing Supabase **publishable** key and OpenAI key into that file. The existing `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` names are also accepted by the backend if copied from the previous app. Never use the service-role key or put secret keys in frontend environment variables. Do not commit environment files. Existing Supabase sessions will need to log in again.
+## Run locally
 
-Terminal 1:
-```bash
+Node >=22.12 (Node 24 recommended). From the repository root:
+
+```sh
 cd backend
 npm ci
-cp .env.example .env # only if you have not created it already
-# edit .env to enter your actual keys
+cp .env.example .env # only if .env does not already exist
+# Fill SUPABASE_PUBLISHABLE_KEY and OPENAI_API_KEY using your own keys.
 npm run dev
 ```
 
-Terminal 2 (from repository root):
-```bash
+In a separate terminal:
+
+```sh
 cd frontend
 npm ci
-cp .env.example .env.local # optional; default backend URL is http://localhost:4000
 npm run dev
 ```
 
-Frontend http://localhost:5173, Express http://localhost:4000.
+Express: http://localhost:4000; React: http://localhost:5173. Set `FRONTEND_ORIGIN` and `VITE_API_URL` appropriately for HTTPS production deployment. Do not commit .env files. Never use a service-role key in the browser or the public API gateway.
 
-## Backend testing without frontend
-```bash
-curl http://localhost:4000/api/health
-curl http://localhost:4000/api/health/supabase
+## Backend API
+
+Protected routes use a Supabase bearer access token. The existing Supabase client can call allowed RPCs through `/supabase/rest/v1/rpc/:name`. The server rejects phone-OTP inputs and denies worker-only and arbitrary RPCs. Raw profile writes and unreviewed publication are intentionally no longer supported.
+
+| Endpoint / RPC | Purpose |
+|---|---|
+| `/api/health`, `/api/health/supabase` | Express / Supabase connectivity |
+| Supabase Auth gateway: `otp`, `verify`, `recover`, `token`, `user`, `logout` | Email authentication |
+| `save_seller_profile`, `get_my_seller_card` | Save private profile and sanitized seller credentials/reputation |
+| `POST /api/ai/improve` | Question writing and up to two clarification questions |
+| `POST /api/ai/mask` | AI-generated privacy draft |
+| `POST /api/questions/review` | Prepare review (title, description, platform, topic, identity, mode); returns exact persisted preview and review ID |
+| `publish_reviewed_question` | Publish by owned, unexpired review ID with explicit approval. Retrying is idempotent. |
+| `find_similar_questions`, `get_matched_questions`, `get_questions`, `get_thread` | Similar discussions, personalized feeds and threads |
+| `post_answer`, `toggle_vote`, `toggle_me_too`, `set_owner_helpful`, `accept_answer` | Human Q&A and resolution |
+| `POST /api/ai/transcribe` | JSON {audioBase64, mimeType, language: en/hi/auto}, max 10 MB |
+| `POST /api/ai/summary` | Summarizes at least three visible human answers, validates source answer IDs |
+| `POST /api/ai/playbook` | Source-linked playbook from at least three reviewed resolved discussions |
+| `get_library_questions`, `get_public_library` | Community search; public library requires question-owner AND accepted-answer-author consent |
+| `set_public_library_opt_in`, `set_answer_public_library_opt_in` | Explicit revocable public consent |
+| `POST /api/verification/upload` | Private PNG/JPEG/WebP screenshot (JSON {imageBase64,mimeType}, max 5 MB) |
+| `get_my_verification`, `get_admin_verifications`, `review_verification`, `POST /api/verification/evidence` | Verification workflow, admin-only short-lived evidence URL |
+| `get_my_outcomes`, `submit_outcome` | Owner-only check-in after 30 days; one outcome per resolution |
+| `get_notifications`, `mark_notification_read`, `mark_all_notifications_read` | In-app notifications |
+| `get_admin_dashboard`, `get_admin_users`, `get_admin_content`, `get_admin_reports`, `admin_set_content_visibility`, `admin_set_suspension`, `admin_review_report` | Authenticated admin-only actions and audit logs |
+| `set_whatsapp_preference`, `get_whatsapp_preference` | Optional consent-based delivery preferences |
+
+The existing screens now use the real onboarding endpoint and reviewed publishing flow. Additional working pages: `/seller-tools`, `/admin/tools`, `/playbooks`, and `/knowledge`. The public knowledge page is a Vite SPA; SSR/SEO indexing is a separate deployment/frontend improvement.
+
+## Privacy and security
+
+- Default masking is **masked**; Open and Very Masked are available. Deterministic identifier removal is defense in depth; AI contextual masking is used when configured. The UI clearly warns if it falls back to rule-based masking. No automated system can guarantee perfect de-identification: sellers must review the **exact preview** before publication. Raw unapproved drafts are not shared.
+- The review is owner-bound, expires in 30 minutes, and is consumed atomically to publish. Existing historical questions are preserved, but are ineligible for public-library sharing unless they meet the new reviewed/consent conditions.
+- Personal identity and exact private profile values are not returned by seller-card responses; order volume is generalized.
+- Moderation filters hidden questions and answers throughout feeds, search, threads, ranking, notifications and public knowledge. Reports and verification decisions are admin-controlled.
+- Verification bucket is private. Seller evidence is not public; administrators receive a short-lived signed URL. Screen out unnecessary customer information before uploading.
+- Public library sharing needs both parties' explicit opt-in. The database does not return private identifiers or private outcome notes.
+- Supabase security advisory info about RLS enabled without policies is intentional on denied RPC-only tables. Leaked-password protection remains a hosted Auth setting to enable if the project supports it.
+
+## Database versioning
+
+`supabase/schema/baseline.sql` is a structure-only snapshot of the pre-upgrade existing schema; it contains no user data or credentials. **Never run it against the existing live project** (the tables already exist). For a fresh Supabase project, apply the baseline once before the upgrade migrations. Configure actual Auth users/admin access separately.
+
+`supabase/migrations/` contains the exact applied upgrade migrations in chronological order. They were applied to the existing Consult Supabase project on 2026-12-23 and preserved all existing seller data. Do not reapply those migrations manually to that live database.
+
+`supabase/tests/backend_smoke.sql` creates temporary synthetic accounts and tests approval, matching, similarity, voting, resolution, outcomes, public consent, admin authorization and hiding content, then rolls back; run only in a controlled development/testing session.
+
+## Provider configuration still required for real external calls
+
+- Supabase's email SMTP/provider and sending-domain settings live in the Supabase dashboard, not Express; configure and test your chosen SMTP provider (Resend or Brevo). No phone provider is required.
+- Set `OPENAI_API_KEY` to enable real external AI calls; the chat subscription is not an API key. The app uses a rule-based review fallback when the model is unavailable, and returns a clear error for unavailable transcription/playbooks.
+- WhatsApp: set optional worker variables from `backend/.env.example` only in the separate trusted worker environment. Use approved generic message templates and the provider's supported Graph API version. Set the service role key **only** in that worker. Run `npm run build && npm run worker:whatsapp` on a scheduler; the job claims a bounded batch, retries failures, and records provider acceptance, not confirmed recipient delivery. Without provider credentials the worker is disabled. No test messages are sent automatically. The queue supports revocable opt-in preferences.
+- Deploy the React frontend and Express backend together, or run locally after pulling. Old cached frontend builds use the deliberately disabled unreviewed post RPC and must be refreshed.
+
+## Validation
+
+```sh
+cd backend && npm ci && npm run build && npm test
+cd ../frontend && npm ci && npm run build
 ```
-The first tests Express even without credentials. The second probes hosted Auth and a zero-row database request using the publishable key. If database permissions prevent anonymous access it reports non-200; that does not prove the database is down. Email delivery is not tested by health endpoints.
 
-```bash
-# sends an actual OTP, exercise only with your own authorized inbox:
-curl -X POST http://localhost:4000/supabase/auth/v1/otp \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"YOUR_TEST_EMAIL","create_user":true}'
-```
-
-Other API routes: `/supabase/auth/v1/{otp,recover,verify,token,user,logout}`, `/supabase/rest/v1/profiles`, `/supabase/rest/v1/rpc/:name`, `/api/ai/{improve,mask,summary,transcribe}`. Authenticated endpoints use an access token issued by Supabase; never use a service-role key for testing. The AI transcribe endpoint retains its pre-existing unavailable response.
-
-## Build and test
-```bash
-cd backend
-npm ci
-npm run build
-npm test
-npm start
-```
-In a second terminal:
-```bash
-cd frontend
-npm ci
-npm run build
-npm run preview
-```
-The frontend preview uses localhost:4173; set `FRONTEND_ORIGIN=http://localhost:4173` in backend/.env and restart Express if testing preview instead of the dev server. In production, configure a trusted HTTPS backend URL and matching frontend origin; serve the SPA with an index.html fallback for deep links.
-
-## Known limitations
-- Brevo SMTP DNS/auth failures occur in the hosted Supabase Auth service; framework separation does not itself fix them. Check Supabase Auth logs and Brevo when sending OTP.
-- Migration retains existing application UI and RPC calls; the original onboarding page was a UI-only demo and admin features that were placeholders remain so. Existing Supabase security policies/RPC functions must be audited before production.
-- Automated gateway test uses a mock upstream and sends no real emails. Test full signup, recovery, posting and moderation with your actual development credentials.
+The gateway test uses a mock upstream, so it sends no real emails or AI requests. Live SQL smoke testing checks the core backend with rollback-only synthetic accounts. Test real OTP delivery, actual AI responses, evidence uploads, browser microphone permissions and WhatsApp provider delivery on a configured deployment before inviting customers.

@@ -146,7 +146,7 @@ export default function Home() {
               Community
             </a>
 
-            <Link href="/library" className="nav-link">
+            <Link href="/knowledge" className="nav-link">
               Library
             </Link>
 

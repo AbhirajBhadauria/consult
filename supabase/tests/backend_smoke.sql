@@ -1,0 +1,71 @@
+-- Integration test: synthetic sellers and all writes roll back. Never sends email.
+begin;
+do $test$
+declare
+ u1 uuid:=gen_random_uuid(); u2 uuid:=gen_random_uuid(); q uuid; a uuid; r jsonb; t jsonb; matches integer; rejected boolean;
+begin
+ insert into auth.users(id,email,email_confirmed_at,role,aud) values
+ (u1,'consult-smoke-'||u1||'@example.invalid',now(),'authenticated','authenticated'),
+ (u2,'consult-smoke-'||u2||'@example.invalid',now(),'authenticated','authenticated');
+ perform set_config('request.jwt.claim.sub',u1::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u1,'role','authenticated')::text,true);
+ perform public.save_seller_profile('Private Test Alpha',array['Meesho','Amazon'],'Test Apparel','1-3 years','anonymous','Private Brand Alpha','West India','2184',array['Returns and RTO'],'Test City');
+ if (public.get_my_seller_card()->>'order_band') <> '1k–5k' then raise exception 'Order band did not generalize'; end if;
+ r:=public.prepare_question_review('RTO increased on Meesho','Private Brand Alpha in Test City has increased returns, contact alpha@example.invalid','Meesho','Returns and RTO','anonymous','masked');
+ if r->>'description' ilike '%Private Brand Alpha%' or r->>'description' ilike '%alpha@example.invalid%' or r->>'description' ilike '%Test City%' then raise exception 'Privacy masking failed'; end if;
+ rejected:=false;
+ begin perform public.publish_reviewed_question((r->>'review_id')::uuid,false); exception when others then rejected:=true; end;
+ if not rejected then raise exception 'Publish without approval was allowed'; end if;
+ q:=public.publish_reviewed_question((r->>'review_id')::uuid,true);
+ if public.publish_reviewed_question((r->>'review_id')::uuid,true)<>q then raise exception 'Publish retry was not idempotent'; end if;
+ perform set_config('request.jwt.claim.sub',u2::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u2,'role','authenticated')::text,true);
+ perform public.save_seller_profile('Private Test Beta',array['Meesho'],'Test Apparel','More than 3 years','anonymous','Private Brand Beta','West India','3000',array['Returns and RTO']);
+ if not exists(select 1 from public.get_matched_questions('to_answer',50) x where x.id=q) then raise exception 'Matching did not find same-platform question'; end if;
+ if not exists(select 1 from public.find_similar_questions('RTO increased on Meesho','Private Brand Alpha in Test City has increased returns, contact alpha@example.invalid','Meesho','Returns and RTO') x where x.id=q) then raise exception 'Similar question was not found'; end if;
+ rejected:=false;
+ begin perform public.publish_reviewed_question((r->>'review_id')::uuid,true); exception when others then rejected:=true; end;
+ if not rejected then raise exception 'Cross-user review access was allowed'; end if;
+ a:=public.post_answer(q,'Prepaid incentives helped us reduce delivery returns.','anonymous');
+ rejected:=false;
+ begin perform public.accept_answer(q,a); exception when others then rejected:=true; end;
+ if not rejected then raise exception 'Non-owner accepted an answer'; end if;
+ perform public.toggle_me_too(q);
+ rejected:=false;
+ begin perform public.toggle_vote(a); exception when others then rejected:=true; end;
+ if not rejected then raise exception 'Self-voting was allowed'; end if;
+ perform public.set_answer_public_library_opt_in(a,true);
+ perform set_config('request.jwt.claim.sub',u1::text,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u1,'role','authenticated')::text,true);
+ perform public.toggle_vote(a);
+ perform public.set_owner_helpful(a,true);
+ perform public.accept_answer(q,a);
+ t:=public.get_thread(q);
+ if t->>'status'<>'resolved' or t#>>'{answers,0,owner_helpful}'<>'true' then raise exception 'Resolution/helpful flags failed'; end if;
+ if not exists(select 1 from public.get_library_questions('','all','all','resolved','latest',50,0) x where x.id=q) then raise exception 'Resolved question absent from library'; end if;
+ if not exists(select 1 from consult_private.outcomes where question_id=q and due_at>now()+interval '29 days') then raise exception '30-day followup not scheduled'; end if;
+ rejected:=false;
+ begin perform public.submit_outcome(q,'worked',''); exception when others then rejected:=true; end;
+ if not rejected then raise exception 'Outcome could be submitted before due date'; end if;
+ update consult_private.outcomes set due_at=now()-interval '1 day' where question_id=q;
+ perform consult_private.enqueue_due_outcomes();
+ if not exists(select 1 from public.notifications where question_id=q and type='outcome_reminder' and user_id=u1) then raise exception 'Outcome notification missing'; end if;
+ perform public.submit_outcome(q,'worked','Private Brand Alpha tried the advice');
+ if not exists(select 1 from consult_private.outcomes where question_id=q and result='worked' and notes not ilike '%Private Brand Alpha%') then raise exception 'Outcome was not safely saved'; end if;
+ perform public.set_public_library_opt_in(q,true);
+ if not exists(select 1 from jsonb_array_elements(public.get_public_library('','all','all','all',50,0)) x where x->>'id'=q::text) then raise exception 'Explicit public sharing failed'; end if;
+ rejected:=false;
+ begin perform public.get_admin_dashboard(); exception when others then rejected:=true; end;
+ if not rejected then raise exception 'Non-admin dashboard access allowed'; end if;
+ insert into public.admin_users(user_id) values(u1);
+ perform public.get_admin_dashboard();
+ perform public.admin_set_content_visibility('questions',q,true,'Smoke testing visibility');
+ if public.get_thread(q) is not null then raise exception 'Hidden thread leaked'; end if;
+ if exists(select 1 from jsonb_array_elements(public.get_questions()) x where x->>'id'=q::text) then raise exception 'Hidden question leaked in feed'; end if;
+ if exists(select 1 from public.find_similar_questions('RTO increased on Meesho','returns','Meesho','Returns and RTO') x where x.id=q) then raise exception 'Hidden question leaked in similarity search'; end if;
+ if exists(select 1 from public.get_library_questions('','all','all','all','latest',50,0) x where x.id=q) then raise exception 'Hidden question leaked in library'; end if;
+ if exists(select 1 from jsonb_array_elements(public.get_public_library('','all','all','all',50,0)) x where x->>'id'=q::text) then raise exception 'Hidden question leaked in public library'; end if;
+ raise notice 'Consult backend smoke checks passed';
+end $test$;
+select 'Consult backend smoke checks passed' as result;
+rollback;

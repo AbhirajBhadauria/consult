@@ -1,5 +1,9 @@
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { lazy, Suspense, useEffect } from "react";
+const PublicLibraryPage=lazy(()=>import("./pages/PublicLibraryPage"));
+const SellerToolsPage=lazy(()=>import("./pages/SellerToolsPage"));
+const AdminToolsPage=lazy(()=>import("./pages/AdminToolsPage"));
+const PlaybooksPage=lazy(()=>import("./pages/PlaybooksPage"));
 const AdminModerationPage = lazy(() => import("./pages/AdminModerationPage"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
 const AdminReportsPage = lazy(() => import("./pages/AdminReportsPage"));
@@ -23,6 +27,10 @@ export default function App() {
   return (
     <Suspense fallback={<div className="p-8 text-center">Loading Consult…</div>}>
     <Routes>
+      <Route path="/knowledge" element={<PublicLibraryPage/>}/>
+      <Route path="/seller-tools" element={<SellerToolsPage/>}/>
+      <Route path="/admin/tools" element={<AdminToolsPage/>}/>
+      <Route path="/playbooks" element={<PlaybooksPage/>}/>
       <Route path="/admin/moderation" element={<AdminModerationPage />} />
       <Route path="/admin" element={<AdminPage />} />
       <Route path="/admin/reports" element={<AdminReportsPage />} />

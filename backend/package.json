@@ -11,7 +11,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "test": "node --import tsx --test test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "worker:whatsapp": "node dist/workers/whatsapp.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.1",

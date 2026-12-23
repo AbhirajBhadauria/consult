@@ -49,6 +49,14 @@ test("Express health, Supabase auth/data gateway, access controls and error prop
     assert.deepEqual(questions.data,[{id:"question"}]);
     assert.equal((await fetch(base+"/supabase/auth/v1/admin/users")).status,404);
     assert.equal((await fetch(base+"/supabase/rest/v1/rpc/unknown",{method:"POST"})).status,404);
+    assert.equal((await fetch(base+"/supabase/rest/v1/rpc/post_question",{method:"POST"})).status,404);
+    assert.equal((await fetch(base+"/supabase/rest/v1/rpc/claim_whatsapp_jobs",{method:"POST"})).status,404);
+    assert.equal((await fetch(base+"/supabase/rest/v1/profiles",{method:"PATCH",headers:{"content-type":"application/json"},body:"{}"})).status,404);
+    assert.equal((await fetch(base+"/supabase/auth/v1/otp",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({phone:"+910000000000"})})).status,400);
+    assert.equal((await fetch(base+"/api/questions/review",{method:"POST",headers:{"content-type":"application/json"},body:"{}"})).status,401);
+    assert.equal((await fetch(base+"/api/verification/upload",{method:"POST",headers:{"content-type":"application/json"},body:"{}"})).status,401);
+    assert.equal((await fetch(base+"/api/ai/transcribe",{method:"POST",headers:{"content-type":"application/json"},body:"{}"})).status,401);
+
     assert.equal((await fetch(base+"/api/ai/improve",{method:"POST",headers:{"content-type":"application/json"},body:"{}"})).status,401);
     const preflight = await fetch(base+"/supabase/auth/v1/otp",{method:"OPTIONS",headers:{Origin:"http://localhost:5173","Access-Control-Request-Method":"POST"}});
     assert.equal(preflight.headers.get("access-control-allow-origin"),"http://localhost:5173");

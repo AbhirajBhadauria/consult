@@ -4,6 +4,7 @@ import { useParams } from "@/lib/routing";
 
 import { supabase } from "@/lib/supabase";
 import ReportButton from "@/components/ReportButton";
+import AnswerSummary from "@/components/AnswerSummary";
 
 // TYPES
 
@@ -15,6 +16,10 @@ type Answer = {
   display_name: string;
   vote_count: number;
   has_voted: boolean;
+  owner_helpful?:boolean;
+  is_author?:boolean;
+  public_library_opt_in?:boolean;
+  seller_card?:{platform:string;category:string;order_band:string;region:string;verified:boolean;experience:string;reputation?:{accepted_answers:number;successful_outcomes:number;helpful_votes:number}};
 };
 
 type Thread = {
@@ -301,6 +306,11 @@ function Discussion({ id }: { id: string }) {
     });
   }
 
+  async function markOwnerHelpful(answerId:string,helpful:boolean){
+    const {error}=await supabase.rpc("set_owner_helpful",{p_answer:answerId,p_helpful:helpful});
+    if(error){window.alert(error.message);return;}
+    refreshThread();
+  }
   // HELPFUL VOTE
 
   async function toggleVote(answerId: string) {
@@ -405,6 +415,7 @@ function Discussion({ id }: { id: string }) {
     }
 
     if (sort === "helpful") {
+      if(Boolean(a.owner_helpful)!==Boolean(b.owner_helpful))return Number(Boolean(b.owner_helpful))-Number(Boolean(a.owner_helpful));
       return (
         Number(b.vote_count || 0) -
         Number(a.vote_count || 0)
@@ -927,6 +938,8 @@ function Discussion({ id }: { id: string }) {
 
                 </div>
 
+                {thread.is_owner&&thread.status==="resolved"&&<div className="p-3 text-sm"><Link href="/seller-tools" className="underline">30-day outcome check-in</Link><button className="ml-3 underline" onClick={()=>void supabase.rpc("set_public_library_opt_in",{p_question:thread.id,p_opt_in:true}).then(({error})=>window.alert(error?.message||"Public library sharing enabled only when the answer author also consents."))}>Opt in to public library</button><button className="ml-3 underline" onClick={()=>void supabase.rpc("set_public_library_opt_in",{p_question:thread.id,p_opt_in:false}).then(({error})=>window.alert(error?.message||"Public sharing disabled."))}>Opt out</button></div>}
+                {thread.answers.length>=3&&<div className="p-4"><AnswerSummary questionId={thread.id} answerCount={thread.answers.length}/></div>}
                 {/* ANSWER LIST */}
 
                 <div className="divide-y divide-[#edf0eb]">
@@ -938,6 +951,7 @@ function Discussion({ id }: { id: string }) {
                     return (
                       <article
                         key={item.id}
+                        id={"answer-"+item.id}
                         className={`p-4 ${
                           accepted
                             ? "border-l-4 border-l-[#34785a] bg-[#f8fcf5]"
@@ -996,7 +1010,7 @@ function Discussion({ id }: { id: string }) {
                                 </p>
 
                                 <p className="mt-0.5 text-[10px] text-gray-400">
-                                  Community seller
+                                  {item.seller_card ? [item.seller_card.category,item.seller_card.platform,item.seller_card.order_band,item.seller_card.region,item.seller_card.verified?"Verified seller":"",item.seller_card.reputation?.accepted_answers?item.seller_card.reputation.accepted_answers+" accepted solutions":""].filter(Boolean).join(" · ") : "Community seller"}
                                 </p>
 
                               </div>
@@ -1017,6 +1031,8 @@ function Discussion({ id }: { id: string }) {
                                   : `${item.vote_count || 0} helpful votes`}
                               </span>
 
+                              {item.is_author&&<button type="button" disabled={busy} onClick={()=>void supabase.rpc("set_answer_public_library_opt_in",{p_answer:item.id,p_opt_in:!item.public_library_opt_in}).then(({error})=>{if(error)window.alert(error.message);else refreshThread()})} className="rounded-full border px-2 py-1 text-xs">{item.public_library_opt_in?"Withdraw public-library consent":"Allow public-library sharing"}</button>}
+                              {thread.is_owner&&<button type="button" disabled={busy} onClick={()=>void markOwnerHelpful(item.id,!item.owner_helpful)} className="rounded-full border px-2 py-1 text-xs">{item.owner_helpful?"✓ Owner marked helpful":"Mark helpful (owner)"}</button>}
                               {thread.is_owner &&
                                 isOpen &&
                                 !accepted && (

@@ -12,6 +12,9 @@ const platforms = [
   "Amazon",
   "Flipkart",
   "Shopify",
+  "Myntra",
+  "Instagram",
+  "Own Website",
   "Other",
 ] as const;
 
@@ -268,6 +271,9 @@ export async function improve(request: Request) {
 
     // 4. Initialize OpenAI
 
+    const {data: safeQuestion, error: redactError} = await supabase.rpc("sanitize_my_text",{p_text:question,p_mode:"masked"});
+    if (redactError || typeof safeQuestion !== "string") return errorResponse("Privacy pre-check failed.",400);
+    const {data: sellerCard} = await supabase.rpc("get_my_seller_card");
     const openai = getOpenAI();
 
     // 5. Check daily usage limit
@@ -307,7 +313,7 @@ export async function improve(request: Request) {
 
       instructions,
 
-      input: question,
+      input: JSON.stringify({question:safeQuestion, sellerContext:sellerCard ?? null}),
 
       text: {
         format: {

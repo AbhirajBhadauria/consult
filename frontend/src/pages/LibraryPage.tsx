@@ -973,7 +973,8 @@ export default function LibraryPage() {
 
             <div>
 
-              <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">
+              <Link href="/playbooks" className="inline-block rounded-lg border px-3 py-2 text-sm font-semibold">AI playbooks</Link> <Link href="/knowledge" className="inline-block rounded-lg border px-3 py-2 text-sm">Public knowledge</Link>
+                <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">
                 Knowledge Library
               </h1>
 

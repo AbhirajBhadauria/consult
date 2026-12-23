@@ -1,10 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 import Link from "@/lib/routing";
 import PageShell from "@/components/PageShell";
 
 export default function Page() {
   const [name, setName] = useState("");
   const [platform, setPlatform] = useState("");
+  const [otherPlatforms, setOtherPlatforms] = useState<string[]>([]);
+  const [businessName,setBusinessName]=useState("");
+  const [region,setRegion]=useState("");
+  const [monthlyOrders,setMonthlyOrders]=useState("");
+  const [city,setCity]=useState("");
+  const [expertise,setExpertise]=useState("");
+  const [saving,setSaving]=useState(false);
   const [category, setCategory] = useState("");
   const [experience, setExperience] = useState("");
   const [anonymous, setAnonymous] = useState(true);
@@ -16,7 +24,7 @@ export default function Page() {
     "Amazon",
     "Flipkart",
     "Shopify",
-    "Other",
+    "Other", "Myntra", "Instagram", "Own Website",
   ];
 
   const progress =
@@ -26,14 +34,38 @@ export default function Page() {
   const inputStyle =
     "mt-2 w-full rounded-xl border border-gray-300 bg-white p-4 text-gray-900 outline-none focus:border-green-600";
 
-  function saveProfile() {
-    if (progress !== 100) {
-      setError("Please complete all fields.");
-      return;
+  useEffect(()=>{
+    let active=true;
+    async function load(){
+      const {data:{user}}=await supabase.auth.getUser();
+      if(!user||!active)return;
+      const {data}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
+      if(!active||!data)return;
+      setName(data.full_name||"");setPlatform(data.platform||"");setCategory(data.category||"");
+      setExperience(data.experience_band||"");setAnonymous(data.default_identity!=="public");
+      setBusinessName(data.business_name||"");setRegion(data.business_region||"");setMonthlyOrders(data.monthly_orders||"");
+      setCity(data.city||"");setExpertise((data.expertise||[]).join(", "));
+      setOtherPlatforms((data.platforms||[]).filter((p:string)=>p!==data.platform));
     }
-
-    setError("");
-    setSaved(true);
+    void load();return ()=>{active=false};
+  },[]);
+  async function saveProfile() {
+    if (saving) return;
+    if (progress !== 100) {setError("Please complete all required fields.");return;}
+    setSaving(true);setError("");
+    try {
+      const {data:{user}}=await supabase.auth.getUser();
+      if(!user)throw Error("Please log in using your verified email.");
+      const {error}=await supabase.rpc("save_seller_profile",{
+        p_full_name:name.trim(),p_platforms:[...new Set([platform,...otherPlatforms])],p_category:category,
+        p_experience:experience,p_default_identity:anonymous?"anonymous":"public",
+        p_business_name:businessName.trim()||null,p_region:region||null,p_monthly_orders:monthlyOrders.trim()||null,
+        p_city:city.trim()||null,p_expertise:expertise.split(",").map(x=>x.trim()).filter(Boolean).slice(0,10),
+      });
+      if(error)throw Error(error.message);
+      setSaved(true);
+    }catch(e){setError(e instanceof Error?e.message:"Unable to save your profile.");}
+    finally{setSaving(false);}
   }
 
   return (
@@ -95,7 +127,7 @@ export default function Page() {
             </h2>
 
             <p className="mt-3 text-gray-500">
-              Your demo seller profile is ready.
+              Your seller profile is saved securely.
             </p>
 
             <Link
@@ -112,6 +144,7 @@ export default function Page() {
             >
               Edit Profile
             </button>
+            <Link href="/seller-tools" className="mt-4 block text-sm text-green-700">Seller tools and verification</Link>
 
           </section>
 
@@ -260,6 +293,16 @@ export default function Page() {
 
               </section>
 
+              <section className="rounded-2xl border border-gray-200 bg-white p-6 space-y-3">
+                <h3 className="text-xl font-bold">Additional business context (optional)</h3>
+                <label className="block text-sm">Additional marketplaces</label>
+                <div className="flex flex-wrap gap-2">{platforms.filter(x=>x!==platform).map(x=><label key={x} className="flex gap-1 text-sm"><input type="checkbox" checked={otherPlatforms.includes(x)} onChange={e=>setOtherPlatforms(old=>e.target.checked?[...old,x]:old.filter(v=>v!==x))}/>{x}</label>)}</div>
+                <label className="block text-sm">Private business name<input className={inputStyle} maxLength={120} value={businessName} onChange={e=>setBusinessName(e.target.value)}/></label>
+                <label className="block text-sm">Private city<input className={inputStyle} maxLength={100} value={city} onChange={e=>setCity(e.target.value)}/></label>
+                <label className="block text-sm">Public region<select className={inputStyle} value={region} onChange={e=>setRegion(e.target.value)}><option value="">Not shared</option>{["North India","South India","East India","West India","Central India","North East India"].map(x=><option key={x}>{x}</option>)}</select></label>
+                <label className="block text-sm">Monthly orders (shown only as a range)<input className={inputStyle} maxLength={30} value={monthlyOrders} onChange={e=>setMonthlyOrders(e.target.value)} /></label>
+                <label className="block text-sm">Expertise topics, comma separated<input className={inputStyle} maxLength={300} value={expertise} onChange={e=>setExpertise(e.target.value)}/></label>
+              </section>
               {/* Privacy */}
 
               <section className="rounded-2xl border border-gray-200 bg-white p-6">
@@ -309,18 +352,14 @@ export default function Page() {
 
               <button
                 type="button"
-                onClick={saveProfile}
+                onClick={()=>void saveProfile()}
+                disabled={saving}
                 className="w-full rounded-xl bg-[#102e25] p-4 font-bold text-white transition-all hover:bg-green-800 active:scale-95"
               >
-                Complete Profile →
+                {saving?"Saving…":"Complete Profile →"}
               </button>
 
-              <Link
-                href="/home"
-                className="block text-center text-sm text-gray-500"
-              >
-                Skip for now
-              </Link>
+              <Link href="/seller-tools" className="block text-center text-sm text-green-700">Seller tools and verification</Link>
 
             </div>
 

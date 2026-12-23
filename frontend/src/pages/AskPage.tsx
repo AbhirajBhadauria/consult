@@ -1,6 +1,7 @@
 import { apiFetch } from "@/lib/api";
 
-import PrivacyMask from "@/components/PrivacyMask";
+import SimilarQuestions from "@/components/SimilarQuestions";
+import AudioRecorder from "@/components/AudioRecorder";
 
 
 import { useEffect, useState } from "react";
@@ -11,14 +12,14 @@ import Link from "@/lib/routing";
 import { supabase } from "@/lib/supabase";
 import PageShell from "@/components/PageShell";
 
-const AI_ENDPOINT = "/api/ai/improve-question";
+const AI_ENDPOINT = "/api/ai/improve";
 
 const platforms = [
   "Meesho",
   "Amazon",
   "Flipkart",
   "Shopify",
-  "Other",
+  "Other", "Myntra", "Instagram", "Own Website",
 ];
 
 const topics = [
@@ -84,6 +85,9 @@ export default function AskPage() {
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [reviewed, setReviewed] = useState(false);
+  const [privacy,setPrivacy]=useState<"open"|"masked"|"very_masked">("masked");
+  const [review,setReview]=useState<{review_id:string;title:string;description:string;expires_at:string;warning?:string|null}|null>(null);
+  const [reviewLoading,setReviewLoading]=useState(false);
   const [message, setMessage] = useState("");
   const [mode, setMode] = useState<Mode>("write");
 
@@ -96,7 +100,7 @@ export default function AskPage() {
   const [suggestion, setSuggestion] =
     useState<AIResult | null>(null);
 
-  const busy = loading || aiLoading;
+  const busy = loading || aiLoading || reviewLoading;
 
   // Load seller profile
 
@@ -192,11 +196,11 @@ export default function AskPage() {
     description.length <= 5000 &&
     platforms.includes(platform) &&
     topics.includes(topic) &&
-    reviewed &&
-    !hasPrivateInfo;
+    reviewed && !!review && new Date(review.expires_at).getTime()>Date.now();
 
   function resetReview() {
     setReviewed(false);
+    setReview(null);
     setMessage("");
   }
 
@@ -340,6 +344,18 @@ export default function AskPage() {
     resetReview();
   }
 
+  async function generateReview() {
+    if(busy||!ready)return;
+    setReviewed(false);setReview(null);setReviewLoading(true);setMessage("");
+    try{
+      const res=await apiFetch("/api/questions/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,description,platform,topic,identity,mode:privacy})});
+      const payload=await res.json();
+      if(!res.ok||!payload.review_id)throw Error(payload.error||"Unable to create review.");
+      setReview(payload);
+    }catch(e){setMessage(e instanceof Error?e.message:"Privacy review failed.");}
+    finally{setReviewLoading(false);}
+  }
+
   // Publish question
 
   async function postQuestion(
@@ -361,14 +377,8 @@ export default function AskPage() {
 
     try {
       const { data, error } = await supabase.rpc(
-        "post_question",
-        {
-          p_title: title.trim(),
-          p_description: description.trim(),
-          p_platform: platform,
-          p_topic: topic,
-          p_identity: identity,
-        }
+        "publish_reviewed_question",
+        {p_review_id:review!.review_id,p_approved:true}
       );
 
       if (error) {
@@ -750,6 +760,7 @@ export default function AskPage() {
                     className="block w-full resize-y rounded-lg border border-[#dce4d8] bg-[#f7f8f4] p-3 text-sm leading-6 outline-none focus:border-[#34785a]"
                   />
 
+                  <AudioRecorder disabled={busy} onTranscript={text=>{setAiQuestion(old=>(old+" "+text).trim().slice(0,3000));setSuggestion(null);}}/>
                   <div className="flex items-center justify-between gap-2">
 
                     <span className="text-[10px] text-[#879389]">
@@ -950,28 +961,21 @@ export default function AskPage() {
 
               )}
 
-              {/* Privacy confirmation */}
-
-              <label className="flex cursor-pointer items-start gap-2">
-
-                <input
-                  type="checkbox"
-                  required
-                  checked={reviewed}
-                  disabled={busy}
-                  onChange={(e) => {
-                    setReviewed(e.target.checked);
-                    setMessage("");
-                  }}
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#34785a]"
-                />
-
-                <span className="text-xs leading-5 text-[#64756a]">
-                  I have removed phone numbers, addresses,
-                  order IDs and other private information.
-                </span>
-
-              </label>
+              <SimilarQuestions title={title} description={description} platform={platform} topic={topic}/>
+              <section className="space-y-3 rounded-xl border border-[#dce4d8] p-3">
+                <label className="block text-sm font-semibold">Privacy level
+                  <select className="ml-2 rounded border p-2" value={privacy} disabled={busy} onChange={e=>{setPrivacy(e.target.value as typeof privacy);resetReview()}}>
+                    <option value="open">Open (remove identifiers)</option><option value="masked">Masked (recommended)</option><option value="very_masked">Very masked</option>
+                  </select>
+                </label>
+                <button type="button" disabled={busy||title.trim().length<5||description.trim().length<10||!platform||!topic} onClick={()=>void generateReview()} className="rounded-lg bg-[#102e25] px-4 py-2 text-sm text-white disabled:opacity-40">{reviewLoading?"Preparing preview…":"Generate privacy preview"}</button>
+                {review&&<div className="space-y-2 rounded-lg bg-[#f7faf4] p-3">
+                  <h3 className="font-bold">Exact public preview</h3>
+                  {review.warning&&<p className="text-xs text-amber-800">{review.warning}</p>}
+                  <p className="font-semibold break-words">{review.title}</p><p className="whitespace-pre-wrap break-words text-sm">{review.description}</p>
+                  <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={reviewed} disabled={busy} onChange={e=>setReviewed(e.target.checked)}/>I approve this exact preview and confirm it contains no private details I do not want shared.</label>
+                </div>}
+              </section>
 
               {/* Error message */}
 
@@ -1059,4 +1063,3 @@ export default function AskPage() {
     </PageShell>
   );
 }
-import SimilarQuestions from "@/components/SimilarQuestions";

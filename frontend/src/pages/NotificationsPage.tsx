@@ -14,7 +14,9 @@ import NotificationBell from "@/components/NotificationBell";
 type NotificationType =
   | "new_answer"
   | "accepted_answer"
-  | "helpful_vote";
+  | "helpful_vote"
+  | "matched_question"
+  | "outcome_reminder";
 
 type Notification = {
   id: string;
@@ -202,6 +204,8 @@ function getNotificationStyle(
         color: "bg-blue-50 text-blue-700",
       };
 
+    case "matched_question":return {icon:"message",label:"Matched question",color:"bg-green-100 text-green-700"};
+    case "outcome_reminder":return {icon:"check",label:"30-day outcome",color:"bg-amber-100 text-amber-700"};
     default:
       return {
         icon: "bell",
