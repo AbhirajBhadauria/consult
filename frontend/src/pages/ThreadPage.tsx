@@ -4,7 +4,6 @@ import { useParams } from "@/lib/routing";
 
 import { supabase } from "@/lib/supabase";
 import ReportButton from "@/components/ReportButton";
-import AnswerSummary from "@/components/AnswerSummary";
 
 // TYPES
 
@@ -16,10 +15,6 @@ type Answer = {
   display_name: string;
   vote_count: number;
   has_voted: boolean;
-  owner_helpful?:boolean;
-  is_author?:boolean;
-  public_library_opt_in?:boolean;
-  seller_card?:{platform:string;category:string;order_band:string;region:string;verified:boolean;experience:string;reputation?:{accepted_answers:number;successful_outcomes:number;helpful_votes:number}};
 };
 
 type Thread = {
@@ -41,7 +36,7 @@ type Thread = {
 // STYLES
 
 const card =
-  "rounded-xl border border-[#dce4d8] bg-white";
+  "rounded-xl border border-(--border) bg-(--surface)";
 
 const actionButton =
   "rounded-full px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
@@ -100,7 +95,7 @@ function normalizeThread(data: unknown): Thread {
 
 function Avatar({ name }: { name: string }) {
   return (
-    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#edf3e8] text-sm font-bold text-[#34785a]">
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-(--subtle) text-sm font-bold text-(--accent)">
       {(name || "Seller").charAt(0).toUpperCase()}
     </div>
   );
@@ -250,67 +245,88 @@ function Discussion({ id }: { id: string }) {
 
   // POST ANSWER
 
-  async function postAnswer() {
-    if (
-      !thread ||
-      thread.status !== "open" ||
-      actionLock.current
-    ) {
-      return;
-    }
+  
+// POST ANSWER
 
-    const content = answer.trim();
-
-    if (
-      content.length < 3 ||
-      content.length > 5000
-    ) {
-      setMessage(
-        "Answer must contain 3 to 5000 characters."
-      );
-      return;
-    }
-
-    if (privatePattern.test(content)) {
-      setMessage(
-        "Remove personal phone numbers and email addresses."
-      );
-      return;
-    }
-
-    if (!reviewed) {
-      setMessage(
-        "Please confirm the privacy checkbox."
-      );
-      return;
-    }
-
-    const questionId = thread.id;
-
-    await runAction(async () => {
-      const { error: postError } =
-        await supabase.rpc("post_answer", {
-          p_question: questionId,
-          p_content: content,
-          p_identity: identity,
-        });
-
-      if (postError) {
-        throw postError;
-      }
-
-      setAnswer("");
-      setReviewed(false);
-      setEditorOpen(false);
-      setSuccess("Answer posted successfully.");
-    });
+async function postAnswer() {
+  // Check question availability
+  if (
+    !thread ||
+    actionLock.current
+  ) {
+    return;
   }
 
-  async function markOwnerHelpful(answerId:string,helpful:boolean){
-    const {error}=await supabase.rpc("set_owner_helpful",{p_answer:answerId,p_helpful:helpful});
-    if(error){window.alert(error.message);return;}
-    refreshThread();
+  // Prevent answering your own question
+  if (thread.is_owner !== false) {
+    setMessage(
+      "You cannot answer your own question."
+    );
+    return;
   }
+
+  // Prevent answering closed questions
+  if (thread.status !== "open") {
+    setMessage(
+      "This question is already closed."
+    );
+    return;
+  }
+
+  const content = answer.trim();
+
+  // Validate answer length
+  if (
+    content.length < 3 ||
+    content.length > 5000
+  ) {
+    setMessage(
+      "Answer must contain 3 to 5000 characters."
+    );
+    return;
+  }
+
+  // Protect private information
+  if (privatePattern.test(content)) {
+    setMessage(
+      "Remove personal phone numbers and email addresses."
+    );
+    return;
+  }
+
+  // Verify privacy confirmation
+  if (!reviewed) {
+    setMessage(
+      "Please confirm the privacy checkbox."
+    );
+    return;
+  }
+
+  const questionId = thread.id;
+
+  // Submit answer
+  await runAction(async () => {
+    const { error: postError } =
+      await supabase.rpc("post_answer", {
+        p_question: questionId,
+        p_content: content,
+        p_identity: identity,
+      });
+
+    if (postError) {
+      throw postError;
+    }
+
+    // Reset answer editor
+    setAnswer("");
+    setReviewed(false);
+    setEditorOpen(false);
+
+    setSuccess("Answer posted successfully.");
+  });
+}
+
+
   // HELPFUL VOTE
 
   async function toggleVote(answerId: string) {
@@ -346,6 +362,7 @@ function Discussion({ id }: { id: string }) {
   }
 
   // ACCEPT ANSWER
+
 
   async function acceptAnswer(answerId: string) {
     if (
@@ -415,7 +432,6 @@ function Discussion({ id }: { id: string }) {
     }
 
     if (sort === "helpful") {
-      if(Boolean(a.owner_helpful)!==Boolean(b.owner_helpful))return Number(Boolean(b.owner_helpful))-Number(Boolean(a.owner_helpful));
       return (
         Number(b.vote_count || 0) -
         Number(a.vote_count || 0)
@@ -426,12 +442,13 @@ function Discussion({ id }: { id: string }) {
   });
 
   const isOpen = thread?.status === "open";
-
+  const canAnswer =
+  isOpen && thread?.is_owner === false;
   const hasPrivateInfo =
     privatePattern.test(answer);
 
-  const canPost =
-    isOpen &&
+    const canPost =
+    canAnswer &&
     !busy &&
     !loading &&
     answer.trim().length >= 3 &&
@@ -442,41 +459,41 @@ function Discussion({ id }: { id: string }) {
   // USER INTERFACE
 
   return (
-    <div className="min-h-screen bg-[#f7f8f4] text-[#102e25]">
+    <div className="min-h-screen bg-(--subtle) text-(--foreground)">
 
       {/* HEADER */}
 
-      <header className="sticky top-0 z-30 border-b border-[#dce4d8] bg-white">
+      <header className="sticky top-0 z-30 border-b border-(--border) bg-(--surface)">
 
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
 
           <Link
             href="/home"
-            className="text-3xl font-black tracking-tighter"
+            className="text-3xl font-semibold tracking-tighter"
           >
             consult
-            <span className="text-[#80a94a]">.</span>
+            <span className="text-(--accent)">.</span>
           </Link>
 
           <nav className="flex items-center gap-4">
 
             <Link
               href="/home"
-              className="hidden text-xs font-medium text-gray-500 hover:text-[#102e25] sm:block"
+              className="hidden text-xs font-medium text-gray-500 hover:text-(--foreground) sm:block"
             >
               Community
             </Link>
 
             <Link
               href="/library"
-              className="hidden text-xs font-medium text-gray-500 hover:text-[#102e25] sm:block"
+              className="hidden text-xs font-medium text-gray-500 hover:text-(--foreground) sm:block"
             >
               Library
             </Link>
 
             <Link
               href="/ask"
-              className="rounded-full bg-[#102e25] px-4 py-2.5 text-xs font-semibold text-white"
+              className="rounded-full bg-(--ink) px-4 py-2.5 text-xs font-semibold text-white"
             >
               + Ask question
             </Link>
@@ -499,7 +516,7 @@ function Discussion({ id }: { id: string }) {
 
             <Link
               href="/home"
-              className="text-xs font-medium text-gray-500 hover:text-[#34785a]"
+              className="text-xs font-medium text-gray-500 hover:text-(--accent)"
             >
               ← Back to community
             </Link>
@@ -508,7 +525,7 @@ function Discussion({ id }: { id: string }) {
               type="button"
               disabled={loading || busy}
               onClick={refreshThread}
-              className="rounded-lg border border-[#dce4d8] bg-white px-3 py-2 text-xs disabled:opacity-50"
+              className="rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-xs disabled:opacity-50"
             >
               {loading ? "Loading..." : "↻ Refresh"}
             </button>
@@ -602,7 +619,7 @@ function Discussion({ id }: { id: string }) {
 
                   <div className="mt-3 flex flex-wrap gap-2">
 
-                    <span className="rounded-md bg-[#edf3e8] px-2.5 py-1 text-[10px] font-semibold text-[#34785a]">
+                    <span className="rounded-md bg-(--subtle) px-2.5 py-1 text-[10px] font-semibold text-(--accent)">
                       {thread.platform || "Other"}
                     </span>
 
@@ -633,8 +650,8 @@ function Discussion({ id }: { id: string }) {
                       onClick={() => void toggleMeToo()}
                       className={`${actionButton} ${
                         thread.has_me_too
-                          ? "bg-[#102e25] text-white"
-                          : "bg-[#edf3e8] text-[#34785a] hover:bg-[#dce8d8]"
+                          ? "bg-(--ink) text-white"
+                          : "bg-(--subtle) text-(--accent) hover:bg-[#dce8d8]"
                       }`}
                     >
                       Me too · {thread.me_too_count || 0}
@@ -668,10 +685,10 @@ function Discussion({ id }: { id: string }) {
 
                 {/* ANSWER COMPOSER */}
 
-                {isOpen && (
+                {canAnswer && (
                   <section
                     id="write-answer"
-                    className="scroll-mt-20 border-t border-[#edf0eb] p-3 sm:p-4"
+                    className="scroll-mt-20 border-t border-(--border) p-3 sm:p-4"
                   >
 
                     {!editorOpen ? (
@@ -690,7 +707,7 @@ function Discussion({ id }: { id: string }) {
                           type="button"
                           disabled={busy}
                           onClick={() => setEditorOpen(true)}
-                          className="min-w-0 flex-1 rounded-full border border-[#dce4d8] bg-[#f7f8f4] px-3 py-2.5 text-left text-xs text-gray-400"
+                          className="min-w-0 flex-1 rounded-full border border-(--border) bg-(--subtle) px-3 py-2.5 text-left text-xs text-gray-400"
                         >
                           {answer
                             ? "Continue writing..."
@@ -701,7 +718,7 @@ function Discussion({ id }: { id: string }) {
                           type="button"
                           disabled={busy}
                           onClick={() => setEditorOpen(true)}
-                          className="rounded-full bg-[#d6f77b] px-4 py-2.5 text-xs font-bold"
+                          className="rounded-full bg-(--subtle) px-4 py-2.5 text-xs font-bold"
                         >
                           Answer
                         </button>
@@ -760,7 +777,7 @@ function Discussion({ id }: { id: string }) {
 
                                 setReviewed(false);
                               }}
-                              className="mt-1 rounded-lg border border-[#dce4d8] bg-white px-3 py-1.5 text-xs font-medium outline-none"
+                              className="mt-1 rounded-lg border border-(--border) bg-(--surface) px-3 py-1.5 text-xs font-medium outline-none"
                             >
                               <option value="anonymous">
                                 Anonymous seller
@@ -789,7 +806,7 @@ function Discussion({ id }: { id: string }) {
                             setReviewed(false);
                             setMessage("");
                           }}
-                          className="w-full resize-y rounded-xl border border-[#dce4d8] bg-[#fafbf9] p-3 text-sm leading-6 outline-none focus:border-[#34785a]"
+                          className="w-full resize-y rounded-xl border border-(--border) bg-(--subtle) p-3 text-sm leading-6 outline-none focus:border-(--accent)"
                         />
 
                         <div className="flex justify-between text-[10px] text-gray-400">
@@ -809,7 +826,7 @@ function Discussion({ id }: { id: string }) {
 
                         {/* PRIVACY CHECK */}
 
-                        <label className="flex cursor-pointer items-start gap-2 rounded-lg bg-[#f7f8f4] p-3">
+                        <label className="flex cursor-pointer items-start gap-2 rounded-lg bg-(--subtle) p-3">
 
                           <input
                             type="checkbox"
@@ -843,7 +860,7 @@ function Discussion({ id }: { id: string }) {
                             type="button"
                             disabled={!canPost}
                             onClick={() => void postAnswer()}
-                            className="rounded-full bg-[#102e25] px-5 py-2.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                            className="rounded-full bg-(--ink) px-5 py-2.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             {busy ? "Please wait..." : "Post answer"}
                           </button>
@@ -860,7 +877,7 @@ function Discussion({ id }: { id: string }) {
                 {/* CLOSED DISCUSSION */}
 
                 {!isOpen && (
-                  <div className="flex items-center justify-between gap-2 border-t border-[#dce4d8] bg-[#edf3e8] px-4 py-3 text-xs font-semibold text-[#34785a]">
+                  <div className="flex items-center justify-between gap-2 border-t border-(--border) bg-(--subtle) px-4 py-3 text-xs font-semibold text-(--accent)">
 
                     <span>
                       {thread.status === "resolved"
@@ -906,7 +923,7 @@ function Discussion({ id }: { id: string }) {
                 className={`${card} scroll-mt-20 overflow-hidden`}
               >
 
-                <div className="flex items-center justify-between gap-3 border-b border-[#edf0eb] px-4 py-3">
+                <div className="flex items-center justify-between gap-3 border-b border-(--border) px-4 py-3">
 
                   <h2 className="text-sm font-bold">
                     {answers.length}{" "}
@@ -925,7 +942,7 @@ function Discussion({ id }: { id: string }) {
                           : "helpful"
                       )
                     }
-                    className="rounded-lg border border-[#dce4d8] bg-white px-3 py-2 text-xs outline-none"
+                    className="rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-xs outline-none"
                   >
                     <option value="helpful">
                       Most helpful
@@ -938,8 +955,6 @@ function Discussion({ id }: { id: string }) {
 
                 </div>
 
-                {thread.is_owner&&thread.status==="resolved"&&<div className="p-3 text-sm"><Link href="/seller-tools" className="underline">30-day outcome check-in</Link><button className="ml-3 underline" onClick={()=>void supabase.rpc("set_public_library_opt_in",{p_question:thread.id,p_opt_in:true}).then(({error})=>window.alert(error?.message||"Public library sharing enabled only when the answer author also consents."))}>Opt in to public library</button><button className="ml-3 underline" onClick={()=>void supabase.rpc("set_public_library_opt_in",{p_question:thread.id,p_opt_in:false}).then(({error})=>window.alert(error?.message||"Public sharing disabled."))}>Opt out</button></div>}
-                {thread.answers.length>=3&&<div className="p-4"><AnswerSummary questionId={thread.id} answerCount={thread.answers.length}/></div>}
                 {/* ANSWER LIST */}
 
                 <div className="divide-y divide-[#edf0eb]">
@@ -951,7 +966,6 @@ function Discussion({ id }: { id: string }) {
                     return (
                       <article
                         key={item.id}
-                        id={"answer-"+item.id}
                         className={`p-4 ${
                           accepted
                             ? "border-l-4 border-l-[#34785a] bg-[#f8fcf5]"
@@ -960,7 +974,7 @@ function Discussion({ id }: { id: string }) {
                       >
 
                         {accepted && (
-                          <p className="mb-3 text-xs font-bold text-[#34785a]">
+                          <p className="mb-3 text-xs font-bold text-(--accent)">
                             ✓ Accepted solution
                           </p>
                         )}
@@ -979,8 +993,8 @@ function Discussion({ id }: { id: string }) {
                             }
                             className={`flex w-10 shrink-0 flex-col items-center gap-1 rounded-xl py-2.5 disabled:opacity-50 ${
                               item.has_voted
-                                ? "bg-[#102e25] text-white"
-                                : "bg-[#edf3e8] text-[#34785a]"
+                                ? "bg-(--ink) text-white"
+                                : "bg-(--subtle) text-(--accent)"
                             }`}
                           >
                             <span className="text-xl font-bold leading-none">
@@ -1010,7 +1024,7 @@ function Discussion({ id }: { id: string }) {
                                 </p>
 
                                 <p className="mt-0.5 text-[10px] text-gray-400">
-                                  {item.seller_card ? [item.seller_card.category,item.seller_card.platform,item.seller_card.order_band,item.seller_card.region,item.seller_card.verified?"Verified seller":"",item.seller_card.reputation?.accepted_answers?item.seller_card.reputation.accepted_answers+" accepted solutions":""].filter(Boolean).join(" · ") : "Community seller"}
+                                  Community seller
                                 </p>
 
                               </div>
@@ -1031,8 +1045,6 @@ function Discussion({ id }: { id: string }) {
                                   : `${item.vote_count || 0} helpful votes`}
                               </span>
 
-                              {item.is_author&&<button type="button" disabled={busy} onClick={()=>void supabase.rpc("set_answer_public_library_opt_in",{p_answer:item.id,p_opt_in:!item.public_library_opt_in}).then(({error})=>{if(error)window.alert(error.message);else refreshThread()})} className="rounded-full border px-2 py-1 text-xs">{item.public_library_opt_in?"Withdraw public-library consent":"Allow public-library sharing"}</button>}
-                              {thread.is_owner&&<button type="button" disabled={busy} onClick={()=>void markOwnerHelpful(item.id,!item.owner_helpful)} className="rounded-full border px-2 py-1 text-xs">{item.owner_helpful?"✓ Owner marked helpful":"Mark helpful (owner)"}</button>}
                               {thread.is_owner &&
                                 isOpen &&
                                 !accepted && (
@@ -1074,7 +1086,7 @@ function Discussion({ id }: { id: string }) {
                   {answers.length === 0 && (
                     <div className="px-4 py-10 text-center">
 
-                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#edf3e8] text-xl font-bold text-[#34785a]">
+                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-(--subtle) text-xl font-bold text-(--accent)">
                         ?
                       </div>
 
@@ -1088,11 +1100,11 @@ function Discussion({ id }: { id: string }) {
                           : "No answers are available."}
                       </p>
 
-                      {isOpen && (
+                      {canAnswer && (
                         <a
                           href="#write-answer"
                           onClick={() => setEditorOpen(true)}
-                          className="mt-3 inline-block rounded-full bg-[#edf3e8] px-4 py-2 text-xs font-semibold text-[#34785a]"
+                          className="mt-3 inline-block rounded-full bg-(--subtle) px-4 py-2 text-xs font-semibold text-(--accent)"
                         >
                           Write an answer
                         </a>
@@ -1127,7 +1139,7 @@ function Discussion({ id }: { id: string }) {
 
               <div className="mt-3 grid grid-cols-2 gap-2">
 
-                <div className="rounded-lg bg-[#f7f8f4] p-3">
+                <div className="rounded-lg bg-(--subtle) p-3">
 
                   <p className="text-xl font-bold">
                     {thread.answers.length}
@@ -1139,7 +1151,7 @@ function Discussion({ id }: { id: string }) {
 
                 </div>
 
-                <div className="rounded-lg bg-[#f7f8f4] p-3">
+                <div className="rounded-lg bg-(--subtle) p-3">
 
                   <p className="text-xl font-bold">
                     {thread.me_too_count || 0}
@@ -1153,7 +1165,7 @@ function Discussion({ id }: { id: string }) {
 
               </div>
 
-              <div className="mt-3 flex justify-between gap-2 border-t border-[#edf0eb] pt-3 text-xs">
+              <div className="mt-3 flex justify-between gap-2 border-t border-(--border) pt-3 text-xs">
 
                 <span className="text-gray-500">
                   Platform
@@ -1191,7 +1203,7 @@ function Discussion({ id }: { id: string }) {
                   className="flex items-start gap-2"
                 >
 
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#edf3e8] text-[10px] font-bold text-[#34785a]">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-(--subtle) text-[10px] font-bold text-(--accent)">
                     {index + 1}
                   </span>
 
@@ -1209,9 +1221,9 @@ function Discussion({ id }: { id: string }) {
 
           {/* LIBRARY */}
 
-          <section className="rounded-xl bg-[#102e25] p-4 text-white">
+          <section className="rounded-xl bg-(--ink) p-4 text-white">
 
-            <p className="text-xl font-black text-[#d6f77b]">
+            <p className="text-xl font-semibold text-(--gold)">
               consult.
             </p>
 
@@ -1226,7 +1238,7 @@ function Discussion({ id }: { id: string }) {
 
             <Link
               href="/library"
-              className="mt-3 block rounded-lg bg-[#d6f77b] px-3 py-2.5 text-center text-xs font-bold text-[#102e25]"
+              className="mt-3 block rounded-lg bg-(--subtle) px-3 py-2.5 text-center text-xs font-bold text-(--foreground)"
             >
               Explore library →
             </Link>
@@ -1242,10 +1254,10 @@ function Discussion({ id }: { id: string }) {
       {success && (
         <div
           role="status"
-          className="fixed bottom-4 left-4 right-4 z-50 flex items-center gap-3 rounded-xl bg-[#102e25] px-4 py-3 text-white shadow-lg sm:left-auto sm:max-w-sm"
+          className="fixed bottom-4 left-4 right-4 z-50 flex items-center gap-3 rounded-xl bg-(--ink) px-4 py-3 text-white sm:left-auto sm:max-w-sm"
         >
 
-          <span className="font-bold text-[#d6f77b]">
+          <span className="font-bold text-(--gold)">
             ✓
           </span>
 
