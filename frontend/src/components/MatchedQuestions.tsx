@@ -525,14 +525,14 @@ export default function MatchedQuestions({
     <section
       aria-label="Recommended discussions"
       aria-busy={loading}
-      className="space-y-3 text-[#102e25]"
+      className="space-y-3 text-(--foreground)"
     >
 
       {/* Compact header */}
 
       <div className="flex items-center gap-2">
 
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#edf3e8] text-[#34785a]">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-(--subtle) text-(--accent)">
           <Icon
             name={isToAnswer ? "message" : "users"}
             size={19}
@@ -545,7 +545,7 @@ export default function MatchedQuestions({
             {isToAnswer ? "To Answer" : "Like You"}
           </h2>
 
-          <p className="text-[11px] text-[#64756a]">
+          <p className="text-[11px] text-(--muted)">
             {isToAnswer
               ? "Share your experience. Help other sellers."
               : "Discover discussions from sellers like you."}
@@ -559,7 +559,7 @@ export default function MatchedQuestions({
           onClick={refreshFeed}
           aria-label="Refresh recommendations"
           title="Refresh recommendations"
-          className="rounded-lg border border-[#dce4d8] bg-white p-2 text-[#34785a] hover:bg-[#edf3e8] disabled:opacity-50"
+          className="rounded-lg border border-(--border) bg-(--surface) p-2 text-(--accent) hover:bg-(--subtle) disabled:opacity-50"
         >
           <Icon
             name="refresh"
@@ -571,11 +571,11 @@ export default function MatchedQuestions({
 
       {/* Search */}
 
-      <div className="flex items-center gap-2 rounded-xl border border-[#dce4d8] bg-white px-3 py-2 focus-within:border-[#80a94a]">
+      <div className="flex items-center gap-2 rounded-xl border border-(--border) bg-(--surface) px-3 py-2 focus-within:border-(--accent)">
 
         <Icon
           name="search"
-          className="shrink-0 text-[#879389]"
+          className="shrink-0 text-(--muted)"
         />
 
         <input
@@ -584,7 +584,7 @@ export default function MatchedQuestions({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search discussions..."
-          className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#9ba69d]"
+          className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-(--muted)"
         />
 
         {search && (
@@ -592,13 +592,13 @@ export default function MatchedQuestions({
             type="button"
             aria-label="Clear search"
             onClick={() => setSearch("")}
-            className="text-[#879389] hover:text-[#102e25]"
+            className="text-(--muted) hover:text-(--foreground)"
           >
             <Icon name="close" size={14} />
           </button>
         )}
 
-        <div className="h-4 border-l border-[#dce4d8]" />
+        <div className="h-4 border-l border-(--border)" />
 
         <button
           type="button"
@@ -610,8 +610,8 @@ export default function MatchedQuestions({
           }
           className={`rounded-md p-1 ${
             showSaved
-              ? "bg-[#edf3e8] text-[#34785a]"
-              : "text-[#879389] hover:text-[#34785a]"
+              ? "bg-(--subtle) text-(--accent)"
+              : "text-(--muted) hover:text-(--accent)"
           }`}
         >
           <Icon
@@ -636,8 +636,8 @@ export default function MatchedQuestions({
               onClick={() => setSort(option.value)}
               className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition ${
                 sort === option.value
-                  ? "bg-[#102e25] text-white"
-                  : "text-[#64756a] hover:bg-[#edf3e8]"
+                  ? "bg-(--ink) text-white"
+                  : "text-(--muted) hover:bg-(--subtle)"
               }`}
             >
               {option.label}
@@ -647,7 +647,7 @@ export default function MatchedQuestions({
         </div>
 
         {!loading && !error && (
-          <span className="shrink-0 text-[10px] text-[#879389]">
+          <span className="shrink-0 text-[10px] text-(--muted)">
             {filteredQuestions.length} matches
           </span>
         )}
@@ -657,9 +657,9 @@ export default function MatchedQuestions({
       {/* Saved filter indicator */}
 
       {showSaved && (
-        <div className="flex items-center justify-between rounded-lg bg-[#edf3e8] px-3 py-2">
+        <div className="flex items-center justify-between rounded-lg bg-(--subtle) px-3 py-2">
 
-          <span className="flex items-center gap-1.5 text-xs font-medium text-[#34785a]">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-(--accent)">
             <Icon name="bookmark" size={13} />
             Saved recommendations
           </span>
@@ -667,7 +667,7 @@ export default function MatchedQuestions({
           <button
             type="button"
             onClick={() => setShowSaved(false)}
-            className="text-xs text-[#64756a]"
+            className="text-xs text-(--muted)"
           >
             Clear
           </button>
@@ -683,28 +683,28 @@ export default function MatchedQuestions({
           {[1, 2, 3].map((item) => (
             <div
               key={item}
-              className="animate-pulse space-y-3 rounded-xl border border-[#dce4d8] bg-white p-3"
+              className="animate-pulse space-y-3 rounded-xl border border-(--border) bg-(--surface) p-3"
             >
 
               <div className="flex items-center gap-2">
 
-                <div className="h-8 w-8 rounded-full bg-[#edf0eb]" />
+                <div className="h-8 w-8 rounded-full bg-(--subtle)" />
 
                 <div className="space-y-1.5">
-                  <div className="h-2 w-28 rounded bg-[#edf0eb]" />
-                  <div className="h-2 w-16 rounded bg-[#edf0eb]" />
+                  <div className="h-2 w-28 rounded bg-(--subtle)" />
+                  <div className="h-2 w-16 rounded bg-(--subtle)" />
                 </div>
 
               </div>
 
-              <div className="h-4 w-4/5 rounded bg-[#edf0eb]" />
+              <div className="h-4 w-4/5 rounded bg-(--subtle)" />
 
-              <div className="h-2.5 w-full rounded bg-[#edf0eb]" />
+              <div className="h-2.5 w-full rounded bg-(--subtle)" />
 
-              <div className="h-2.5 w-2/3 rounded bg-[#edf0eb]" />
+              <div className="h-2.5 w-2/3 rounded bg-(--subtle)" />
 
-              <div className="border-t border-[#edf0eb] pt-2">
-                <div className="h-5 w-24 rounded-full bg-[#edf0eb]" />
+              <div className="border-t border-(--border) pt-2">
+                <div className="h-5 w-24 rounded-full bg-(--subtle)" />
               </div>
 
             </div>
@@ -746,9 +746,9 @@ export default function MatchedQuestions({
         !error &&
         filteredQuestions.length === 0 && (
 
-          <div className="rounded-xl border border-dashed border-[#dce4d8] bg-white p-6 text-center">
+          <div className="rounded-xl border border-dashed border-(--border) bg-(--surface) p-6 text-center">
 
-            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#edf3e8] text-[#34785a]">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-(--subtle) text-(--accent)">
               <Icon name="search" size={20} />
             </div>
 
@@ -760,7 +760,7 @@ export default function MatchedQuestions({
                 : "No recommendations yet"}
             </h3>
 
-            <p className="mt-1 text-xs leading-5 text-[#64756a]">
+            <p className="mt-1 text-xs leading-5 text-(--muted)">
               {search ||
               showSaved ||
               sort === "unanswered"
@@ -775,7 +775,7 @@ export default function MatchedQuestions({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="mt-3 rounded-full bg-[#edf3e8] px-4 py-2 text-xs font-semibold text-[#34785a]"
+                className="mt-3 rounded-full bg-(--subtle) px-4 py-2 text-xs font-semibold text-(--accent)"
               >
                 Clear filters
               </button>
@@ -784,7 +784,7 @@ export default function MatchedQuestions({
 
               <Link
                 href="/ask"
-                className="mt-3 inline-block rounded-full bg-[#102e25] px-4 py-2 text-xs font-semibold text-white"
+                className="mt-3 inline-block rounded-full bg-(--ink) px-4 py-2 text-xs font-semibold text-white"
               >
                 Ask a question
               </Link>
@@ -843,14 +843,14 @@ export default function MatchedQuestions({
           return (
             <article
               key={question.id}
-              className="space-y-2.5 rounded-xl border border-[#dce4d8] bg-white p-3 transition-colors hover:border-[#b8cbb0]"
+              className="space-y-2.5 rounded-xl border border-(--border) bg-(--surface) p-3 transition-colors hover:border-[#b8cbb0]"
             >
 
               {/* Platform and recommendation */}
 
               <div className="flex items-center gap-2">
 
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#edf3e8] text-sm font-bold text-[#34785a]">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-(--subtle) text-sm font-bold text-(--accent)">
                   {platform.charAt(0).toUpperCase()}
                 </div>
 
@@ -864,11 +864,11 @@ export default function MatchedQuestions({
 
                     {question.category && (
                       <>
-                        <span className="text-[#a5afa7]">
+                        <span className="text-(--muted)">
                           ·
                         </span>
 
-                        <span className="text-[#64756a]">
+                        <span className="text-(--muted)">
                           {question.category}
                         </span>
                       </>
@@ -876,7 +876,7 @@ export default function MatchedQuestions({
 
                   </div>
 
-                  <p className="text-[10px] text-[#879389]">
+                  <p className="text-[10px] text-(--muted)">
                     {formatDate(question.created_at)}
                   </p>
 
@@ -884,7 +884,7 @@ export default function MatchedQuestions({
 
                 <div
                   title="Recommendation match score"
-                  className="flex shrink-0 items-center gap-1 rounded-full bg-[#edf3e8] px-2 py-1 text-[10px] font-semibold text-[#34785a]"
+                  className="flex shrink-0 items-center gap-1 rounded-full bg-(--subtle) px-2 py-1 text-[10px] font-semibold text-(--accent)"
                 >
 
                   <Icon name="check" size={12} />
@@ -899,7 +899,7 @@ export default function MatchedQuestions({
 
               <Link
                 href={`/thread/${question.id}`}
-                className="block break-words text-base font-semibold leading-snug tracking-tight text-[#102e25] hover:text-[#34785a] hover:underline"
+                className="block break-words text-base font-semibold leading-snug tracking-tight text-(--foreground) hover:text-(--accent) hover:underline"
               >
                 {question.title}
               </Link>
@@ -924,7 +924,7 @@ export default function MatchedQuestions({
                       onClick={() =>
                         toggleExpanded(question.id)
                       }
-                      className="mt-1 text-[11px] font-semibold text-[#34785a] hover:underline"
+                      className="mt-1 text-[11px] font-semibold text-(--accent) hover:underline"
                     >
                       {isExpanded
                         ? "Show less"
@@ -940,13 +940,13 @@ export default function MatchedQuestions({
               <div className="flex flex-wrap items-center gap-1.5">
 
                 {question.topic && (
-                  <span className="rounded-full bg-[#edf3e8] px-2 py-1 text-[10px] font-medium text-[#34785a]">
+                  <span className="rounded-full bg-(--subtle) px-2 py-1 text-[10px] font-medium text-(--accent)">
                     {question.topic}
                   </span>
                 )}
 
                 {resolved ? (
-                  <span className="flex items-center gap-1 text-[10px] font-medium text-[#34785a]">
+                  <span className="flex items-center gap-1 text-[10px] font-medium text-(--accent)">
                     <Icon name="check" size={12} />
                     Resolved
                   </span>
@@ -955,7 +955,7 @@ export default function MatchedQuestions({
                     Unanswered
                   </span>
                 ) : (
-                  <span className="text-[10px] text-[#879389]">
+                  <span className="text-[10px] text-(--muted)">
                     {question.status === "open"
                       ? "Open discussion"
                       : question.status || "Discussion"}
@@ -972,10 +972,10 @@ export default function MatchedQuestions({
                   <Icon
                     name="check"
                     size={12}
-                    className="mt-0.5 shrink-0 text-[#34785a]"
+                    className="mt-0.5 shrink-0 text-(--accent)"
                   />
 
-                  <p className="text-[10px] leading-4 text-[#64756a]">
+                  <p className="text-[10px] leading-4 text-(--muted)">
                     {reasons.join(" · ")}
                   </p>
 
@@ -984,11 +984,11 @@ export default function MatchedQuestions({
 
               {/* Reddit-style action bar */}
 
-              <div className="flex flex-wrap items-center gap-1 border-t border-[#edf0eb] pt-2">
+              <div className="flex flex-wrap items-center gap-1 border-t border-(--border) pt-2">
 
                 <Link
                   href={`/thread/${question.id}`}
-                  className="flex items-center gap-1.5 rounded-full bg-[#f3f5f1] px-2.5 py-1.5 text-[11px] font-medium text-[#64756a] hover:bg-[#edf3e8]"
+                  className="flex items-center gap-1.5 rounded-full bg-[#f3f5f1] px-2.5 py-1.5 text-[11px] font-medium text-(--muted) hover:bg-(--subtle)"
                 >
 
                   <Icon name="message" size={14} />
@@ -1016,8 +1016,8 @@ export default function MatchedQuestions({
                   }
                   className={`flex items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-medium hover:bg-[#edf3e8] ${
                     isSaved
-                      ? "bg-[#edf3e8] text-[#34785a]"
-                      : "text-[#64756a]"
+                      ? "bg-(--subtle) text-(--accent)"
+                      : "text-(--muted)"
                   }`}
                 >
 
@@ -1042,7 +1042,7 @@ export default function MatchedQuestions({
                   onClick={() =>
                     void shareQuestion(question)
                   }
-                  className="flex items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-medium text-[#64756a] hover:bg-[#edf3e8]"
+                  className="flex items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-medium text-(--muted) hover:bg-(--subtle)"
                 >
 
                   <Icon name="share" size={14} />
@@ -1059,7 +1059,7 @@ export default function MatchedQuestions({
                   href={`/thread/${question.id}${
                     needsAnswer ? "#write-answer" : ""
                   }`}
-                  className="ml-auto flex items-center gap-1 rounded-full bg-[#102e25] px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-[#285b47]"
+                  className="ml-auto flex items-center gap-1 rounded-full bg-(--ink) px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-(--ink)"
                 >
 
                   {needsAnswer ? "Answer" : "View"}
@@ -1082,13 +1082,13 @@ export default function MatchedQuestions({
 
           <div className="flex items-center gap-3 py-2">
 
-            <div className="flex-1 border-t border-[#dce4d8]" />
+            <div className="flex-1 border-t border-(--border)" />
 
-            <span className="text-[10px] text-[#879389]">
+            <span className="text-[10px] text-(--muted)">
               You&apos;re all caught up
             </span>
 
-            <div className="flex-1 border-t border-[#dce4d8]" />
+            <div className="flex-1 border-t border-(--border)" />
 
           </div>
 
@@ -1099,7 +1099,7 @@ export default function MatchedQuestions({
       {notice && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 z-50 flex max-w-[90vw] -translate-x-1/2 items-center gap-2 rounded-full bg-[#102e25] px-4 py-3 text-xs font-medium text-white shadow-lg"
+          className="fixed bottom-5 left-1/2 z-50 flex max-w-[90vw] -translate-x-1/2 items-center gap-2 rounded-full bg-(--ink) px-4 py-3 text-xs font-medium text-white"
         >
 
           <span>{notice}</span>

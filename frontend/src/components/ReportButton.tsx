@@ -87,7 +87,7 @@ export default function ReportButton({
             role="dialog"
             aria-modal="true"
             aria-label="Report content"
-            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-4 text-[#183c35] shadow-xl"
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-(--surface) p-4 text-(--foreground)"
           >
 
             <div className="flex items-center justify-between">
@@ -128,7 +128,7 @@ export default function ReportButton({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="mt-5 w-full rounded-lg bg-[#183c35] py-3 text-sm font-semibold text-white"
+                  className="mt-5 w-full rounded-lg bg-(--ink) py-3 text-sm font-semibold text-white"
                 >
                   Done
                 </button>
@@ -151,7 +151,7 @@ export default function ReportButton({
                       key={item}
                       className={`flex cursor-pointer items-center gap-2 rounded-lg border p-2.5 text-xs ${
                         reason === item
-                          ? "border-[#34785a] bg-[#edf3e8]"
+                          ? "border-(--accent) bg-(--subtle)"
                           : "border-gray-200"
                       }`}
                     >
@@ -186,7 +186,7 @@ export default function ReportButton({
                     maxLength={1000}
                     rows={3}
                     placeholder="Explain the issue..."
-                    className="mt-2 w-full resize-none rounded-lg border border-gray-200 p-3 text-sm outline-none focus:border-[#34785a]"
+                    className="mt-2 w-full resize-none rounded-lg border border-gray-200 p-3 text-sm outline-none focus:border-(--accent)"
                   />
 
                 </label>
@@ -208,7 +208,7 @@ export default function ReportButton({
                   type="button"
                   disabled={!reason || loading}
                   onClick={submitReport}
-                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-[#183c35] py-3 text-xs font-semibold text-white disabled:opacity-50"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-(--ink) py-3 text-xs font-semibold text-white disabled:opacity-50"
                 >
 
                   {loading && (

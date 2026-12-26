@@ -17,6 +17,8 @@ type Props = {
   description: string;
   platform: string;
   topic: string;
+  platforms?: string[];
+  topics?: string[];
 };
 
 type SearchResult = {
@@ -76,7 +78,15 @@ export default function SimilarQuestions({
   description,
   platform,
   topic,
+  platforms,
+  topics,
 }: Props) {
+  const selectedPlatforms =
+    platforms ?? (platform ? [platform] : []);
+
+  const selectedTopics =
+    topics ?? (topic ? [topic] : []);
+
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [sort, setSort] = useState("relevant");
@@ -91,8 +101,8 @@ export default function SimilarQuestions({
   const currentKey = JSON.stringify({
     title: title.trim(),
     description: description.trim(),
-    platform,
-    topic,
+    platforms: selectedPlatforms,
+    topics: selectedTopics,
   });
 
   const validQuestion =
@@ -142,8 +152,8 @@ export default function SimilarQuestions({
           {
             p_title: title.trim(),
             p_description: description.trim(),
-            p_platform: platform,
-            p_topic: topic,
+            p_platforms: selectedPlatforms,
+            p_topics: selectedTopics,
           }
         );
 
@@ -232,14 +242,14 @@ export default function SimilarQuestions({
     <section
       aria-label="Related discussions"
       aria-busy={loading}
-      className="overflow-hidden rounded-xl border border-[#dce4d8] bg-white text-[#102e25]"
+      className="overflow-hidden rounded-xl border border-(--border) bg-(--surface) text-(--foreground)"
     >
 
       {/* Compact header */}
 
       <div className="flex flex-wrap items-center gap-2 p-3">
 
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#edf3e8] text-[#34785a]">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-(--subtle) text-(--accent)">
           <SearchIcon />
         </div>
 
@@ -249,7 +259,7 @@ export default function SimilarQuestions({
             Related discussions
           </h2>
 
-          <p className="text-[11px] text-[#879389]">
+          <p className="text-[11px] text-(--muted)">
             Find answers before you post.
           </p>
 
@@ -259,11 +269,11 @@ export default function SimilarQuestions({
           type="button"
           disabled={loading || !validQuestion}
           onClick={searchQuestions}
-          className="flex shrink-0 items-center gap-1.5 rounded-full bg-[#edf3e8] px-3 py-2 text-xs font-semibold text-[#102e25] transition hover:bg-[#dfe9d9] disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex shrink-0 items-center gap-1.5 rounded-full bg-(--subtle) px-3 py-2 text-xs font-semibold text-(--foreground) transition hover:bg-[#dfe9d9] disabled:cursor-not-allowed disabled:opacity-40"
         >
 
           {loading ? (
-            <span className="h-3 w-3 animate-spin rounded-full border-2 border-[#34785a]/30 border-t-[#34785a]" />
+            <span className="h-3 w-3 animate-spin rounded-full border-2 border-(--accent)/30 border-t-[#34785a]" />
           ) : (
             <SearchIcon />
           )}
@@ -281,7 +291,7 @@ export default function SimilarQuestions({
       {/* Initial instruction */}
 
       {!validQuestion && !loading && (
-        <p className="px-3 pb-3 text-[11px] text-[#879389]">
+        <p className="px-3 pb-3 text-[11px] text-(--muted)">
           Add a title and description to find
           similar questions.
         </p>
@@ -292,7 +302,7 @@ export default function SimilarQuestions({
       {loading && (
         <div
           role="status"
-          className="divide-y divide-[#e5e9e2] border-t border-[#e5e9e2]"
+          className="divide-y divide-[#e5e9e2] border-t border-(--border)"
         >
 
           {[1, 2, 3].map((item) => (
@@ -301,12 +311,12 @@ export default function SimilarQuestions({
               className="flex animate-pulse gap-3 p-3"
             >
 
-              <div className="h-14 w-11 shrink-0 rounded-lg bg-[#edf0eb]" />
+              <div className="h-14 w-11 shrink-0 rounded-lg bg-(--subtle)" />
 
               <div className="flex-1 space-y-2">
-                <div className="h-2 w-24 rounded bg-[#edf0eb]" />
-                <div className="h-3 w-full rounded bg-[#edf0eb]" />
-                <div className="h-2 w-32 rounded bg-[#edf0eb]" />
+                <div className="h-2 w-24 rounded bg-(--subtle)" />
+                <div className="h-3 w-full rounded bg-(--subtle)" />
+                <div className="h-2 w-32 rounded bg-(--subtle)" />
               </div>
 
             </div>
@@ -322,7 +332,7 @@ export default function SimilarQuestions({
       {/* Changed question */}
 
       {!loading && stale && (
-        <div className="mx-3 mb-3 rounded-lg bg-[#f7f8f4] p-2 text-xs text-[#64756a]">
+        <div className="mx-3 mb-3 rounded-lg bg-(--subtle) p-2 text-xs text-(--muted)">
           Your question has changed.
           Search again for updated matches.
         </div>
@@ -359,9 +369,9 @@ export default function SimilarQuestions({
         !error &&
         questions.length === 0 && (
 
-          <div className="border-t border-[#e5e9e2] px-3 py-4 text-center">
+          <div className="border-t border-(--border) px-3 py-4 text-center">
 
-            <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-[#edf3e8] text-sm font-semibold text-[#34785a]">
+            <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-(--subtle) text-sm font-semibold text-(--accent)">
               ✓
             </div>
 
@@ -369,7 +379,7 @@ export default function SimilarQuestions({
               No related discussions found
             </h3>
 
-            <p className="mt-1 text-xs text-[#879389]">
+            <p className="mt-1 text-xs text-(--muted)">
               You can continue posting your question.
             </p>
 
@@ -388,9 +398,9 @@ export default function SimilarQuestions({
 
             {/* Results toolbar */}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-[#e5e9e2] bg-[#fafbf9] px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-(--border) bg-(--subtle) px-3 py-2">
 
-              <span className="text-[11px] font-medium text-[#64756a]">
+              <span className="text-[11px] font-medium text-(--muted)">
                 {questions.length} related{" "}
                 {questions.length === 1
                   ? "discussion"
@@ -403,7 +413,7 @@ export default function SimilarQuestions({
                 onChange={(e) =>
                   setSort(e.target.value)
                 }
-                className="cursor-pointer rounded-md border border-[#dce4d8] bg-white px-2 py-1 text-[11px] font-medium outline-none focus:border-[#34785a]"
+                className="cursor-pointer rounded-md border border-(--border) bg-(--surface) px-2 py-1 text-[11px] font-medium outline-none focus:border-(--accent)"
               >
                 <option value="relevant">
                   Most relevant
@@ -445,16 +455,16 @@ export default function SimilarQuestions({
                     href={`/thread/${item.id}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group flex items-start gap-3 px-3 py-3 transition-colors hover:bg-[#f7f9f5] focus-visible:bg-[#f7f9f5] focus-visible:outline-none"
+                    className="group flex items-start gap-3 px-3 py-3 transition-colors hover:bg-(--subtle) focus-visible:bg-(--subtle) focus-visible:outline-none"
                   >
 
                     {/* Answer counter */}
 
-                    <div className="flex w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg bg-[#f3f5f1] px-1 py-2 text-[#64756a]">
+                    <div className="flex w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg bg-[#f3f5f1] px-1 py-2 text-(--muted)">
 
                       <MessageIcon />
 
-                      <span className="text-sm font-bold tabular-nums text-[#102e25]">
+                      <span className="text-sm font-bold tabular-nums text-(--foreground)">
                         {answers}
                       </span>
 
@@ -472,17 +482,17 @@ export default function SimilarQuestions({
 
                       <div className="flex flex-wrap items-center gap-1 text-[10px]">
 
-                        <span className="font-semibold text-[#34785a]">
+                        <span className="font-semibold text-(--accent)">
                           {item.platform || "Community"}
                         </span>
 
                         {item.topic && (
                           <>
-                            <span className="text-[#a5afa7]">
+                            <span className="text-(--muted)">
                               ·
                             </span>
 
-                            <span className="text-[#879389]">
+                            <span className="text-(--muted)">
                               {item.topic}
                             </span>
                           </>
@@ -490,7 +500,7 @@ export default function SimilarQuestions({
 
                       </div>
 
-                      <h3 className="mt-1 break-words text-sm font-semibold leading-5 text-[#102e25] group-hover:text-[#34785a] group-hover:underline">
+                      <h3 className="mt-1 break-words text-sm font-semibold leading-5 text-(--foreground) group-hover:text-(--accent) group-hover:underline">
                         {item.title}
                       </h3>
 
@@ -499,26 +509,26 @@ export default function SimilarQuestions({
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
 
                         {resolved ? (
-                          <span className="flex items-center gap-1 text-[11px] font-medium text-[#34785a]">
+                          <span className="flex items-center gap-1 text-[11px] font-medium text-(--accent)">
                             <span aria-hidden="true">
                               ✓
                             </span>
                             Resolved
                           </span>
                         ) : (
-                          <span className="text-[11px] text-[#879389]">
+                          <span className="text-[11px] text-(--muted)">
                             {item.status === "open"
                               ? "Open discussion"
                               : item.status || "Discussion"}
                           </span>
                         )}
 
-                        <span className="ml-auto flex items-center gap-1.5 text-[10px] text-[#64756a]">
+                        <span className="ml-auto flex items-center gap-1.5 text-[10px] text-(--muted)">
 
                           <span className="h-1 w-10 overflow-hidden rounded-full bg-[#e5e9e2]">
 
                             <span
-                              className="block h-full rounded-full bg-[#34785a]"
+                              className="block h-full rounded-full bg-(--accent)"
                               style={{
                                 width: `${score}%`,
                               }}
@@ -538,7 +548,7 @@ export default function SimilarQuestions({
 
                     <span
                       aria-hidden="true"
-                      className="shrink-0 text-base text-[#879389] transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#34785a]"
+                      className="shrink-0 text-base text-(--muted) transition group-.5 group-.5 group-hover:text-(--accent)"
                     >
                       ↗
                     </span>
@@ -559,7 +569,7 @@ export default function SimilarQuestions({
                 onClick={() =>
                   setExpanded((previous) => !previous)
                 }
-                className="w-full border-t border-[#e5e9e2] py-2.5 text-xs font-semibold text-[#34785a] hover:bg-[#f7f8f4]"
+                className="w-full border-t border-(--border) py-2.5 text-xs font-semibold text-(--accent) hover:bg-(--subtle)"
               >
 
                 {expanded
@@ -572,13 +582,13 @@ export default function SimilarQuestions({
 
             {/* Footer */}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e5e9e2] bg-[#fafbf9] px-3 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-(--border) bg-(--subtle) px-3 py-2.5">
 
-              <span className="text-[11px] text-[#879389]">
+              <span className="text-[11px] text-(--muted)">
                 Didn&apos;t find your answer?
               </span>
 
-              <span className="text-[11px] font-medium text-[#34785a]">
+              <span className="text-[11px] font-medium text-(--accent)">
                 Continue writing your question
               </span>
 

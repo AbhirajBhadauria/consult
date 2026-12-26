@@ -126,18 +126,18 @@ export default function PrivacyMask({
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border border-[#dce4d8] bg-white p-5">
+    <section className="space-y-4 rounded-xl border border-(--border) bg-(--surface) p-5">
 
       {/* HEADER */}
 
       <div className="flex items-center gap-3">
 
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eaf4ed] text-[#183c35]">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eaf4ed] text-(--foreground)">
           <ShieldCheck size={24} />
         </div>
 
         <div>
-          <h2 className="text-lg font-bold text-[#183c35]">
+          <h2 className="text-lg font-bold text-(--foreground)">
             Protect your privacy
           </h2>
 
@@ -169,7 +169,7 @@ export default function PrivacyMask({
               }}
               className={`rounded-xl border p-4 text-left transition-all ${
                 selected
-                  ? "border-[#34785a] bg-[#edf3e8]"
+                  ? "border-(--accent) bg-(--subtle)"
                   : "border-gray-200 hover:bg-gray-50"
               }`}
             >
@@ -177,13 +177,13 @@ export default function PrivacyMask({
 
                 <Icon
                   size={22}
-                  className="text-[#34785a]"
+                  className="text-(--accent)"
                 />
 
                 {selected && (
                   <CheckCircle2
                     size={17}
-                    className="text-[#34785a]"
+                    className="text-(--accent)"
                   />
                 )}
               </div>
@@ -215,7 +215,7 @@ export default function PrivacyMask({
           description.trim().length < 10
         }
         onClick={generatePreview}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#183c35] px-5 py-3 text-sm font-semibold text-white disabled:opacity-40"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-(--ink) px-5 py-3 text-sm font-semibold text-white disabled:opacity-40"
       >
         {loading ? (
           <>
@@ -255,7 +255,7 @@ export default function PrivacyMask({
               type="button"
               onClick={() => setView("original")}
               className={`flex-1 rounded-md py-2 text-xs font-medium ${
-                view === "original" ? "bg-white" : ""
+                view === "original" ? "bg-(--surface)" : ""
               }`}
             >
               Original
@@ -265,14 +265,14 @@ export default function PrivacyMask({
               type="button"
               onClick={() => setView("preview")}
               className={`flex-1 rounded-md py-2 text-xs font-medium ${
-                view === "preview" ? "bg-white" : ""
+                view === "preview" ? "bg-(--surface)" : ""
               }`}
             >
               Privacy preview
             </button>
           </div>
 
-          <h3 className="break-words font-bold text-[#183c35]">
+          <h3 className="break-words font-bold text-(--foreground)">
             {view === "original"
               ? source.title
               : result.title}
@@ -303,7 +303,7 @@ export default function PrivacyMask({
               onApply(result);
               setApplied(true);
             }}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#183c35] p-3 text-sm font-semibold text-white disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-(--ink) p-3 text-sm font-semibold text-white disabled:opacity-50"
           >
             {applied ? (
               <>

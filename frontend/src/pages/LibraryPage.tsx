@@ -1,3 +1,5 @@
+import ThemeToggle from "../components/ThemeToggle";
+import "./LibraryTheme.css";
 import { useEffect, useState } from "react";
 import Link from "@/lib/routing";
 import { useRouter } from "@/lib/routing";
@@ -118,13 +120,13 @@ const statusTabs: {
 ];
 
 const selectClass =
-  "min-w-0 rounded-lg border border-[#dce4d8] bg-white px-3 py-2 text-xs font-medium text-[#102e25] outline-none focus:border-[#34785a]";
+  "min-w-0 rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-xs font-medium text-(--foreground) outline-none focus:border-(--accent)";
 
 const cardClass =
-  "rounded-xl border border-[#dce4d8] bg-white";
+  "rounded-xl border border-(--border) bg-(--surface)";
 
 const actionClass =
-  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-[#64756a] transition hover:bg-[#edf3e8] hover:text-[#102e25]";
+  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-(--muted) transition hover:bg-(--subtle) hover:text-(--foreground)";
 
 /* =========================
    HELPERS
@@ -259,7 +261,7 @@ function QuestionCard({
 
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
 
-          <span className="font-semibold text-[#34785a]">
+          <span className="font-semibold text-(--accent)">
             {question.platform || "Community"}
           </span>
 
@@ -267,7 +269,7 @@ function QuestionCard({
             <>
               <span className="text-gray-300">·</span>
 
-              <span className="text-[#64756a]">
+              <span className="text-(--muted)">
                 {question.topic}
               </span>
             </>
@@ -275,7 +277,7 @@ function QuestionCard({
 
           <span className="text-gray-300">·</span>
 
-          <span className="text-[#879389]">
+          <span className="text-(--muted)">
             {formatDate(question.created_at)}
           </span>
 
@@ -301,13 +303,13 @@ function QuestionCard({
           href={href}
           className="group flex items-start justify-between gap-2"
         >
-          <h2 className="min-w-0 break-words text-[17px] font-semibold leading-snug tracking-tight text-[#102e25] group-hover:text-[#34785a] sm:text-lg">
+          <h2 className="min-w-0 break-words text-[17px] font-semibold leading-snug tracking-tight text-(--foreground) group-hover:text-(--accent) sm:text-lg">
             {question.title}
           </h2>
 
           <ArrowUpRight
             size={17}
-            className="mt-0.5 shrink-0 text-[#879389] group-hover:text-[#34785a]"
+            className="mt-0.5 shrink-0 text-(--muted) group-hover:text-(--accent)"
           />
         </Link>
 
@@ -330,7 +332,7 @@ function QuestionCard({
                 onClick={() =>
                   setExpanded((previous) => !previous)
                 }
-                className="mt-1 text-xs font-medium text-[#34785a] hover:underline"
+                className="mt-1 text-xs font-medium text-(--accent) hover:underline"
               >
                 {expanded ? "Show less" : "Read more"}
               </button>
@@ -341,11 +343,11 @@ function QuestionCard({
         {/* ACCEPTED SOLUTION */}
 
         {solution && (
-          <div className="rounded-r-lg border-l-[3px] border-[#34785a] bg-[#f3f7ef] px-3 py-2.5">
+          <div className="rounded-r-lg border-l-[3px] border-(--accent) bg-(--subtle) px-3 py-2.5">
 
             <div className="flex flex-wrap items-center gap-2">
 
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-[#34785a]">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-(--accent)">
                 <CheckCircle2 size={15} />
                 Accepted answer
               </span>
@@ -360,13 +362,13 @@ function QuestionCard({
 
             </div>
 
-            <p className="mt-1.5 line-clamp-3 whitespace-pre-wrap break-words text-[13px] leading-6 text-[#47594d]">
+            <p className="mt-1.5 line-clamp-3 whitespace-pre-wrap break-words text-[13px] leading-6 text-(--muted)">
               {solution}
             </p>
 
             <Link
               href={href}
-              className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-[#34785a] hover:underline"
+              className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-(--accent) hover:underline"
             >
               Read full answer
               <ArrowRight size={13} />
@@ -379,7 +381,7 @@ function QuestionCard({
 
       {/* REDDIT-STYLE ACTION BAR */}
 
-      <div className="flex flex-wrap items-center gap-1 border-t border-[#edf0eb] px-2 py-2 sm:px-3">
+      <div className="flex flex-wrap items-center gap-1 border-t border-(--border) px-2 py-2 sm:px-3">
 
         <Link
           href={href}
@@ -431,7 +433,7 @@ function QuestionCard({
               : "Save discussion"
           }
           className={`${actionClass} ${
-            saved ? "text-[#34785a]" : ""
+            saved ? "text-(--accent)" : ""
           }`}
         >
           <Bookmark
@@ -442,7 +444,7 @@ function QuestionCard({
 
         <Link
           href={href}
-          className="ml-auto rounded-full bg-[#edf3e8] px-3 py-1.5 text-xs font-semibold text-[#102e25] transition hover:bg-[#d6f77b]"
+          className="ml-auto rounded-full bg-(--subtle) px-3 py-1.5 text-xs font-semibold text-(--foreground) transition hover:bg-(--subtle)"
         >
           {resolved ? "View" : "Answer"}
         </Link>
@@ -736,11 +738,11 @@ export default function LibraryPage() {
   ========================= */
 
   return (
-    <div className="min-h-screen bg-[#f7f8f4] text-[#102e25]">
+    <div className="consult-library min-h-screen bg-(--subtle) text-(--foreground)">
 
       {/* GLOBAL HEADER */}
 
-      <header className="sticky top-0 z-40 border-b border-[#dce4d8] bg-white/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-(--border) bg-(--background) backdrop-blur-md">
 
         <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-3 px-3 sm:px-5">
 
@@ -751,7 +753,7 @@ export default function LibraryPage() {
             onClick={() =>
               setMobileMenu((previous) => !previous)
             }
-            className="rounded-lg p-1.5 text-[#64756a] hover:bg-[#edf3e8] lg:hidden"
+            className="rounded-lg p-1.5 text-(--muted) hover:bg-(--subtle) lg:hidden"
           >
             {mobileMenu ? (
               <X size={21} />
@@ -762,10 +764,10 @@ export default function LibraryPage() {
 
           <Link
             href="/home"
-            className="shrink-0 text-[27px] font-black leading-none tracking-[-0.07em]"
+            className="shrink-0 text-[27px] font-semibold leading-none tracking-[-0.07em]"
           >
             consult
-            <span className="text-[#80a94a]">.</span>
+            <span className="text-(--accent)">.</span>
           </Link>
 
           <nav
@@ -788,8 +790,8 @@ export default function LibraryPage() {
                   }
                   className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium ${
                     active
-                      ? "bg-[#edf3e8] text-[#34785a]"
-                      : "text-[#64756a] hover:bg-[#edf3e8]"
+                      ? "bg-(--subtle) text-(--accent)"
+                      : "text-(--muted) hover:bg-(--subtle)"
                   }`}
                 >
                   <Icon size={16} />
@@ -804,10 +806,12 @@ export default function LibraryPage() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
+              <ThemeToggle />
+
 
             <Link
               href="/ask"
-              className="flex items-center gap-1 rounded-full bg-[#102e25] px-3 py-2 text-xs font-semibold text-white hover:bg-[#285b47] sm:px-4"
+              className="flex items-center gap-1 rounded-full bg-(--ink) px-3 py-2 text-xs font-semibold text-white hover:bg-(--ink) sm:px-4"
             >
               <Plus size={16} />
 
@@ -823,7 +827,7 @@ export default function LibraryPage() {
             <Link
               href="/onboarding"
               aria-label="My profile"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#edf3e8] text-[#34785a]"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-(--subtle) text-(--accent)"
             >
               <UserRound size={18} />
             </Link>
@@ -837,7 +841,7 @@ export default function LibraryPage() {
         {mobileMenu && (
           <nav
             aria-label="Mobile navigation"
-            className="space-y-1 border-t border-[#dce4d8] bg-white p-3 lg:hidden"
+            className="space-y-1 border-t border-(--border) bg-(--surface) p-3 lg:hidden"
           >
             {navigation.map((item) => {
               const Icon = item.icon;
@@ -849,8 +853,8 @@ export default function LibraryPage() {
                   onClick={() => setMobileMenu(false)}
                   className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm ${
                     item.href === "/library"
-                      ? "bg-[#edf3e8] font-semibold text-[#34785a]"
-                      : "text-[#64756a] hover:bg-[#f7f8f4]"
+                      ? "bg-(--subtle) font-semibold text-(--accent)"
+                      : "text-(--muted) hover:bg-(--subtle)"
                   }`}
                 >
                   <Icon size={17} />
@@ -875,9 +879,9 @@ export default function LibraryPage() {
 
         <aside className="hidden lg:sticky lg:top-[68px] lg:block">
 
-          <div className="border-r border-[#dce4d8] pr-3">
+          <div className="border-r border-(--border) pr-3">
 
-            <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-[#879389]">
+            <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-(--muted)">
               Workspace
             </p>
 
@@ -900,8 +904,8 @@ export default function LibraryPage() {
                     }
                     className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-medium ${
                       active
-                        ? "bg-[#e6eddf] font-semibold text-[#102e25]"
-                        : "text-[#64756a] hover:bg-[#edf3e8]"
+                        ? "bg-(--subtle) font-semibold text-(--foreground)"
+                        : "text-(--muted) hover:bg-(--subtle)"
                     }`}
                   >
                     <Icon
@@ -915,9 +919,9 @@ export default function LibraryPage() {
               })}
             </nav>
 
-            <div className="my-3 border-t border-[#dce4d8]" />
+            <div className="my-3 border-t border-(--border)" />
 
-            <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-[#879389]">
+            <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-(--muted)">
               Explore topics
             </p>
 
@@ -931,14 +935,14 @@ export default function LibraryPage() {
                   onClick={() => chooseTopic(item)}
                   className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs ${
                     topic === item
-                      ? "bg-[#e6eddf] font-semibold text-[#102e25]"
-                      : "text-[#64756a] hover:bg-[#edf3e8]"
+                      ? "bg-(--subtle) font-semibold text-(--foreground)"
+                      : "text-(--muted) hover:bg-(--subtle)"
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                       topic === item
-                        ? "bg-[#34785a]"
+                        ? "bg-(--accent)"
                         : "bg-[#c7d2c4]"
                     }`}
                   />
@@ -951,9 +955,9 @@ export default function LibraryPage() {
 
             </div>
 
-            <div className="my-3 border-t border-[#dce4d8]" />
+            <div className="my-3 border-t border-(--border)" />
 
-            <p className="px-3 text-[10px] leading-5 text-[#879389]">
+            <p className="px-3 text-[10px] leading-5 text-(--muted)">
               Consult · Seller Community
             </p>
 
@@ -973,18 +977,17 @@ export default function LibraryPage() {
 
             <div>
 
-              <Link href="/playbooks" className="inline-block rounded-lg border px-3 py-2 text-sm font-semibold">AI playbooks</Link> <Link href="/knowledge" className="inline-block rounded-lg border px-3 py-2 text-sm">Public knowledge</Link>
-                <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">
+              <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">
                 Knowledge Library
               </h1>
 
-              <p className="mt-1 text-xs leading-5 text-[#64756a]">
+              <p className="mt-1 text-xs leading-5 text-(--muted)">
                 Real questions. Practical answers.
               </p>
 
             </div>
 
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#edf3e8] text-[#34785a]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--subtle) text-(--accent)">
               <BookOpen size={22} />
             </div>
 
@@ -994,11 +997,11 @@ export default function LibraryPage() {
 
           <div className="flex items-center gap-2">
 
-            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[#dce4d8] bg-white px-3 transition focus-within:border-[#34785a]">
+            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-(--border) bg-(--surface) px-3 transition focus-within:border-(--accent)">
 
               <Search
                 size={18}
-                className="shrink-0 text-[#879389]"
+                className="shrink-0 text-(--muted)"
               />
 
               <input
@@ -1022,7 +1025,7 @@ export default function LibraryPage() {
                     setQuery("");
                     setPage(0);
                   }}
-                  className="rounded-full p-1 text-[#879389] hover:bg-[#edf3e8]"
+                  className="rounded-full p-1 text-(--muted) hover:bg-(--subtle)"
                 >
                   <X size={15} />
                 </button>
@@ -1038,8 +1041,8 @@ export default function LibraryPage() {
               }
               className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2.5 text-xs font-medium ${
                 showFilters || filterCount > 0
-                  ? "border-[#34785a] bg-[#edf3e8] text-[#34785a]"
-                  : "border-[#dce4d8] bg-white text-[#64756a]"
+                  ? "border-(--accent) bg-(--subtle) text-(--accent)"
+                  : "border-(--border) bg-(--surface) text-(--muted)"
               }`}
             >
               <SlidersHorizontal size={16} />
@@ -1069,7 +1072,7 @@ export default function LibraryPage() {
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="text-xs font-medium text-[#34785a] hover:underline"
+                  className="text-xs font-medium text-(--accent) hover:underline"
                 >
                   Reset all
                 </button>
@@ -1156,7 +1159,7 @@ export default function LibraryPage() {
                     setPlatform("all");
                     setPage(0);
                   }}
-                  className="flex items-center gap-1 rounded-full bg-[#e6eddf] px-2.5 py-1 text-[11px] text-[#34785a]"
+                  className="flex items-center gap-1 rounded-full bg-(--subtle) px-2.5 py-1 text-[11px] text-(--accent)"
                 >
                   {platform}
                   <X size={12} />
@@ -1167,7 +1170,7 @@ export default function LibraryPage() {
                 <button
                   type="button"
                   onClick={() => chooseTopic("all")}
-                  className="flex items-center gap-1 rounded-full bg-[#e6eddf] px-2.5 py-1 text-[11px] text-[#34785a]"
+                  className="flex items-center gap-1 rounded-full bg-(--subtle) px-2.5 py-1 text-[11px] text-(--accent)"
                 >
                   {topic}
                   <X size={12} />
@@ -1182,7 +1185,7 @@ export default function LibraryPage() {
           <div
             role="group"
             aria-label="Discussion status"
-            className="flex items-center gap-3 border-b border-[#dce4d8] sm:gap-5"
+            className="flex items-center gap-3 border-b border-(--border) sm:gap-5"
           >
 
             {statusTabs.map((tab) => (
@@ -1196,8 +1199,8 @@ export default function LibraryPage() {
                 }}
                 className={`relative whitespace-nowrap px-0.5 py-2.5 text-xs font-semibold sm:text-sm ${
                   status === tab.value
-                    ? "text-[#102e25]"
-                    : "text-[#879389] hover:text-[#34785a]"
+                    ? "text-(--foreground)"
+                    : "text-(--muted) hover:text-(--accent)"
                 }`}
               >
                 {tab.label}
@@ -1205,7 +1208,7 @@ export default function LibraryPage() {
                 <span
                   className={`absolute inset-x-0 bottom-0 h-0.5 rounded-full ${
                     status === tab.value
-                      ? "bg-[#34785a]"
+                      ? "bg-(--accent)"
                       : "bg-transparent"
                   }`}
                 />
@@ -1219,7 +1222,7 @@ export default function LibraryPage() {
               onClick={() =>
                 setRefresh((previous) => previous + 1)
               }
-              className="ml-auto rounded-lg p-2 text-[#64756a] hover:bg-[#edf3e8] disabled:opacity-40"
+              className="ml-auto rounded-lg p-2 text-(--muted) hover:bg-(--subtle) disabled:opacity-40"
             >
               <RefreshCw
                 size={16}
@@ -1236,7 +1239,7 @@ export default function LibraryPage() {
           {!loading && !searching && !error && (
             <div className="flex items-center justify-between gap-2 px-0.5">
 
-              <p className="text-[11px] text-[#64756a]">
+              <p className="text-[11px] text-(--muted)">
                 {questions.length}{" "}
                 {questions.length === 1
                   ? "discussion"
@@ -1248,7 +1251,7 @@ export default function LibraryPage() {
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="text-[11px] font-medium text-[#34785a] hover:underline"
+                  className="text-[11px] font-medium text-(--accent) hover:underline"
                 >
                   Clear filters
                 </button>
@@ -1312,7 +1315,7 @@ export default function LibraryPage() {
 
               <section className={`${cardClass} p-8 text-center`}>
 
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#edf3e8] text-[#34785a]">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-(--subtle) text-(--accent)">
                   <Search size={24} />
                 </div>
 
@@ -1320,7 +1323,7 @@ export default function LibraryPage() {
                   No discussions found
                 </h2>
 
-                <p className="mt-1 text-xs leading-5 text-[#64756a]">
+                <p className="mt-1 text-xs leading-5 text-(--muted)">
                   Try different keywords or explore
                   another topic.
                 </p>
@@ -1330,14 +1333,14 @@ export default function LibraryPage() {
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="rounded-full border border-[#dce4d8] px-4 py-2 text-xs font-semibold"
+                    className="rounded-full border border-(--border) px-4 py-2 text-xs font-semibold"
                   >
                     Clear filters
                   </button>
 
                   <Link
                     href="/ask"
-                    className="rounded-full bg-[#102e25] px-4 py-2 text-xs font-semibold text-white"
+                    className="rounded-full bg-(--ink) px-4 py-2 text-xs font-semibold text-white"
                   >
                     Ask a question
                   </Link>
@@ -1382,13 +1385,13 @@ export default function LibraryPage() {
                   type="button"
                   disabled={page === 0}
                   onClick={() => changePage(page - 1)}
-                  className="flex items-center gap-1 rounded-full border border-[#dce4d8] bg-white px-3 py-2 text-xs font-medium hover:bg-[#edf3e8] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex items-center gap-1 rounded-full border border-(--border) bg-(--surface) px-3 py-2 text-xs font-medium hover:bg-(--subtle) disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <ChevronLeft size={15} />
                   Previous
                 </button>
 
-                <span className="text-xs font-medium text-[#64756a]">
+                <span className="text-xs font-medium text-(--muted)">
                   Page {page + 1}
                 </span>
 
@@ -1396,7 +1399,7 @@ export default function LibraryPage() {
                   type="button"
                   disabled={!hasMore}
                   onClick={() => changePage(page + 1)}
-                  className="flex items-center gap-1 rounded-full border border-[#dce4d8] bg-white px-3 py-2 text-xs font-medium hover:bg-[#edf3e8] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex items-center gap-1 rounded-full border border-(--border) bg-(--surface) px-3 py-2 text-xs font-medium hover:bg-(--subtle) disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Next
                   <ChevronRight size={15} />
@@ -1427,8 +1430,8 @@ export default function LibraryPage() {
                   }
                   className={`rounded-full border px-2.5 py-1.5 text-[11px] ${
                     topic === item
-                      ? "border-[#34785a] bg-[#edf3e8] text-[#34785a]"
-                      : "border-[#dce4d8] text-[#64756a]"
+                      ? "border-(--accent) bg-(--subtle) text-(--accent)"
+                      : "border-(--border) text-(--muted)"
                   }`}
                 >
                   {item}
@@ -1439,7 +1442,7 @@ export default function LibraryPage() {
 
           </section>
 
-          <footer className="border-t border-[#dce4d8] py-3 text-center text-[10px] text-[#879389]">
+          <footer className="border-t border-(--border) py-3 text-center text-[10px] text-(--muted)">
             Consult · Built for sellers.
           </footer>
 
@@ -1455,11 +1458,11 @@ export default function LibraryPage() {
 
           <section className={`${cardClass} overflow-hidden`}>
 
-            <div className="flex items-center gap-2 border-b border-[#dce4d8] bg-[#edf3e8] px-3 py-3">
+            <div className="flex items-center gap-2 border-b border-(--border) bg-(--subtle) px-3 py-3">
 
               <BookOpen
                 size={18}
-                className="text-[#34785a]"
+                className="text-(--accent)"
               />
 
               <h2 className="text-sm font-semibold">
@@ -1470,12 +1473,12 @@ export default function LibraryPage() {
 
             <div className="space-y-3 p-3">
 
-              <p className="text-xs leading-5 text-[#64756a]">
+              <p className="text-xs leading-5 text-(--muted)">
                 Explore real questions and practical
                 solutions shared by online sellers.
               </p>
 
-              <div className="border-t border-[#edf0eb]" />
+              <div className="border-t border-(--border)" />
 
               <button
                 type="button"
@@ -1483,7 +1486,7 @@ export default function LibraryPage() {
                   setStatus("resolved");
                   setPage(0);
                 }}
-                className="flex w-full items-center gap-2 text-left text-xs font-medium text-[#34785a] hover:underline"
+                className="flex w-full items-center gap-2 text-left text-xs font-medium text-(--accent) hover:underline"
               >
                 <CheckCircle2 size={16} />
 
@@ -1500,7 +1503,7 @@ export default function LibraryPage() {
                   setStatus("open");
                   setPage(0);
                 }}
-                className="flex w-full items-center gap-2 text-left text-xs font-medium text-[#64756a] hover:text-[#34785a]"
+                className="flex w-full items-center gap-2 text-left text-xs font-medium text-(--muted) hover:text-(--accent)"
               >
                 <MessageSquare size={16} />
 
@@ -1523,7 +1526,7 @@ export default function LibraryPage() {
 
               <Clock
                 size={17}
-                className="text-[#34785a]"
+                className="text-(--accent)"
               />
 
               <h2 className="text-xs font-semibold">
@@ -1566,7 +1569,7 @@ export default function LibraryPage() {
                       {item.title}
                     </p>
 
-                    <p className="mt-0.5 text-[11px] text-[#64756a]">
+                    <p className="mt-0.5 text-[11px] text-(--muted)">
                       {item.description}
                     </p>
 
@@ -1577,7 +1580,7 @@ export default function LibraryPage() {
 
             </div>
 
-            <p className="mt-3 border-t border-[#edf0eb] pt-3 text-[11px] leading-5 text-[#64756a]">
+            <p className="mt-3 border-t border-(--border) pt-3 text-[11px] leading-5 text-(--muted)">
               Marketplace policies can change.
               Verify important information before
               applying older solutions.
@@ -1587,11 +1590,11 @@ export default function LibraryPage() {
 
           {/* ASK COMMUNITY */}
 
-          <section className="rounded-xl bg-[#102e25] p-4 text-white">
+          <section className="rounded-xl bg-(--ink) p-4 text-white">
 
             <Lightbulb
               size={22}
-              className="text-[#d6f77b]"
+              className="text-(--gold)"
             />
 
             <h2 className="mt-2 text-base font-semibold">
@@ -1605,7 +1608,7 @@ export default function LibraryPage() {
 
             <Link
               href="/ask"
-              className="mt-3 flex items-center justify-center gap-2 rounded-full bg-[#d6f77b] px-3 py-2.5 text-xs font-semibold text-[#102e25] hover:bg-[#c8ed60]"
+              className="mt-3 flex items-center justify-center gap-2 rounded-full bg-(--subtle) px-3 py-2.5 text-xs font-semibold text-(--foreground) hover:bg-(--subtle)"
             >
               Ask a question
               <ArrowRight size={14} />
@@ -1613,7 +1616,7 @@ export default function LibraryPage() {
 
           </section>
 
-          <div className="px-1 text-[10px] leading-5 text-[#879389]">
+          <div className="px-1 text-[10px] leading-5 text-(--muted)">
             Built for sellers.
             <br />
             Powered by community.
@@ -1628,7 +1631,7 @@ export default function LibraryPage() {
       {notice && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 z-50 flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 rounded-xl bg-[#102e25] px-4 py-3 text-xs text-white shadow-lg"
+          className="fixed bottom-5 left-1/2 z-50 flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 rounded-xl bg-(--ink) px-4 py-3 text-xs text-white"
         >
 
           <span>{notice}</span>

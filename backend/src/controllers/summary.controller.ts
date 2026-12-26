@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import { getOpenAI, AI_MODEL } from "../services/openai.js";
+import {
+  getGemini as getOpenAI,
+  AI_MODEL,
+} from "../services/gemini.js";
 import { createSupabaseServer } from "../services/supabase.js";
 
 

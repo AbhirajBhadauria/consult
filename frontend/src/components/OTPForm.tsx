@@ -123,7 +123,7 @@ export default function OTPForm({
     setSuccess("");
 
     if (!/^[0-9]{8}$/.test(otp)) {
-      setError("Enter a valid 8-digit OTP.");
+      setError("Enter a valid 8-diit OTP.");
       return;
     }
 
@@ -173,7 +173,7 @@ export default function OTPForm({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f5f7f3] px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-(--subtle) px-4 py-10">
 
       <div className="w-full max-w-md">
 
@@ -183,10 +183,10 @@ export default function OTPForm({
 
           <Link
             href="/login"
-            className="text-5xl font-black tracking-tight text-[#183c35]"
+            className="text-5xl font-semibold tracking-tight text-(--foreground)"
           >
             consult
-            <span className="text-[#80a94a]">.</span>
+            <span className="text-(--accent)">.</span>
           </Link>
 
           <p className="mt-2 text-sm text-gray-500">
@@ -197,9 +197,9 @@ export default function OTPForm({
 
         {/* Main card */}
 
-        <div className="rounded-2xl border border-[#dce4d8] bg-white p-7 shadow-sm">
+        <div className="rounded-xl border border-(--border) bg-(--surface) p-7">
 
-          <h1 className="text-2xl font-bold text-[#183c35]">
+          <h1 className="text-2xl font-bold text-(--foreground)">
             {step === 2
               ? "Verify your email"
               : isSignup
@@ -247,7 +247,7 @@ export default function OTPForm({
 
                 <label
                   htmlFor="email"
-                  className="mb-2 block text-sm font-medium text-[#183c35]"
+                  className="mb-2 block text-sm font-medium text-(--foreground)"
                 >
                   Email address
                 </label>
@@ -263,7 +263,7 @@ export default function OTPForm({
                   autoComplete="email"
                   required
                   disabled={loading}
-                  className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-[#34785a]"
+                  className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none focus:border-(--accent)"
                 />
 
               </div>
@@ -271,7 +271,7 @@ export default function OTPForm({
               <button
                 type="submit"
                 disabled={loading || countdown > 0}
-                className="w-full rounded-xl bg-[#183c35] py-3.5 text-sm font-semibold text-white transition hover:bg-[#28594c] disabled:opacity-50"
+                className="w-full rounded-xl bg-(--ink) py-3.5 text-sm font-semibold text-white transition hover:bg-[#28594c] disabled:opacity-50"
               >
                 {loading
                   ? "Sending OTP..."
@@ -295,7 +295,7 @@ export default function OTPForm({
 
                 <label
                   htmlFor="otp"
-                  className="mb-2 block text-sm font-medium text-[#183c35]"
+                  className="mb-2 block text-sm font-medium text-(--foreground)"
                 >
                   Enter verification code
                 </label>
@@ -317,7 +317,7 @@ export default function OTPForm({
                   maxLength={8}
                   required
                   disabled={loading}
-                  className="w-full rounded-xl border border-gray-300 bg-[#f5f7f3] px-4 py-4 text-center text-3xl font-bold tracking-widest text-[#183c35] outline-none focus:border-[#34785a]"
+                  className="w-full rounded-xl border border-gray-300 bg-(--subtle) px-4 py-4 text-center text-3xl font-bold tracking-widest text-(--foreground) outline-none focus:border-(--accent)"
                 />
 
               </div>
@@ -325,7 +325,7 @@ export default function OTPForm({
               <button
                 type="submit"
                 disabled={loading || otp.length !== 8}
-                className="w-full rounded-xl bg-[#183c35] py-3.5 text-sm font-semibold text-white hover:bg-[#28594c] disabled:opacity-50"
+                className="w-full rounded-xl bg-(--ink) py-3.5 text-sm font-semibold text-white hover:bg-[#28594c] disabled:opacity-50"
               >
                 {loading
                   ? "Verifying..."
@@ -342,7 +342,7 @@ export default function OTPForm({
                   type="button"
                   disabled={countdown > 0 || loading}
                   onClick={() => void sendOTP(sentEmail)}
-                  className="mt-2 text-sm font-semibold text-[#34785a] disabled:text-gray-400"
+                  className="mt-2 text-sm font-semibold text-(--accent) disabled:text-gray-400"
                 >
                   {countdown > 0
                     ? `Resend OTP in ${countdown}s`
@@ -360,7 +360,7 @@ export default function OTPForm({
                   setError("");
                   setSuccess("");
                 }}
-                className="w-full text-center text-sm text-gray-500 hover:text-[#183c35]"
+                className="w-full text-center text-sm text-gray-500 hover:text-(--foreground)"
               >
                 Change email address
               </button>
@@ -370,7 +370,7 @@ export default function OTPForm({
 
           {/* Privacy message */}
 
-          <div className="mt-6 rounded-lg bg-[#f5f7f3] p-3">
+          <div className="mt-6 rounded-lg bg-(--subtle) p-3">
 
             <p className="text-xs leading-5 text-gray-500">
               Your email address is private and will
@@ -385,7 +385,7 @@ export default function OTPForm({
 
             <Link
               href="/login"
-              className="text-sm font-semibold text-[#34785a] hover:underline"
+              className="text-sm font-semibold text-(--accent) hover:underline"
             >
               Back to login
             </Link>

@@ -129,7 +129,7 @@ export default function AnswerSummary({
   /* MAIN INTERFACE */
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-[#e8dfc5] bg-[#fffcf3]">
+    <section className="overflow-hidden rounded-xl border border-[#e8dfc5] bg-[#fffcf3]">
 
       {/* HEADER */}
 
@@ -141,7 +141,7 @@ export default function AnswerSummary({
 
         <div className="flex-1">
 
-          <h2 className="text-sm font-bold text-[#183c35]">
+          <h2 className="text-sm font-bold text-(--foreground)">
             AI community summary
           </h2>
 
@@ -224,7 +224,7 @@ export default function AnswerSummary({
                 type="button"
                 disabled={loading}
                 onClick={generateSummary}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#183c35] px-4 py-3 text-xs font-semibold text-white hover:bg-[#285b47] disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-(--ink) px-4 py-3 text-xs font-semibold text-white hover:bg-(--ink) disabled:opacity-50"
               >
 
                 {loading ? (
@@ -274,7 +274,7 @@ export default function AnswerSummary({
 
               <div className="space-y-3">
 
-                <h3 className="text-sm font-bold text-[#183c35]">
+                <h3 className="text-sm font-bold text-(--foreground)">
                   Key recommendations
                 </h3>
 
@@ -287,7 +287,7 @@ export default function AnswerSummary({
 
                       <CheckCircle2
                         size={17}
-                        className="mt-0.5 shrink-0 text-[#34785a]"
+                        className="mt-0.5 shrink-0 text-(--accent)"
                       />
 
                       <div className="min-w-0 flex-1">
@@ -304,7 +304,7 @@ export default function AnswerSummary({
                                 key={id}
                                 type="button"
                                 onClick={() => openAnswer(id)}
-                                className="flex items-center gap-1 rounded-full border border-[#e8dfc5] bg-white px-2.5 py-1 text-[10px] font-medium text-[#9b7828] hover:bg-[#f5e8c5]"
+                                className="flex items-center gap-1 rounded-full border border-[#e8dfc5] bg-(--surface) px-2.5 py-1 text-[10px] font-medium text-[#9b7828] hover:bg-[#f5e8c5]"
                               >
                                 Source {referenceIndex + 1}
                                 <ExternalLink size={10} />
@@ -325,7 +325,7 @@ export default function AnswerSummary({
               {/* CONFLICTING ADVICE */}
 
               {summary.disagreements.trim() && (
-                <div className="rounded-xl border border-[#e8dfc5] bg-white p-3">
+                <div className="rounded-xl border border-[#e8dfc5] bg-(--surface) p-3">
 
                   <h3 className="flex items-center gap-2 text-xs font-bold text-[#9b7828]">
                     <CircleAlert size={15} />
@@ -367,7 +367,7 @@ export default function AnswerSummary({
 
                 <ShieldCheck
                   size={15}
-                  className="shrink-0 text-[#34785a]"
+                  className="shrink-0 text-(--accent)"
                 />
 
                 <p className="text-[11px] leading-5 text-gray-500">

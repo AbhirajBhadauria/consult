@@ -189,11 +189,11 @@ export default function VoiceInput({
 
         {/* LANGUAGE SELECTION */}
 
-        <div className="flex items-center gap-2 rounded-full border border-[#dce4d8] bg-white px-3 py-2">
+        <div className="flex items-center gap-2 rounded-full border border-(--border) bg-(--surface) px-3 py-2">
 
           <Globe
             size={15}
-            className="text-[#34785a]"
+            className="text-(--accent)"
           />
 
           <select
@@ -203,7 +203,7 @@ export default function VoiceInput({
             onChange={(e) =>
               setLanguage(e.target.value)
             }
-            className="bg-transparent text-xs font-medium text-[#183c35] outline-none"
+            className="bg-transparent text-xs font-medium text-(--foreground) outline-none"
           >
             <option value="en-IN">
               English / Hinglish
@@ -229,7 +229,7 @@ export default function VoiceInput({
           className={`flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold transition disabled:opacity-40 ${
             listening
               ? "bg-red-600 text-white"
-              : "border border-[#dce4d8] bg-white text-[#183c35] hover:bg-[#edf3e8]"
+              : "border border-(--border) bg-(--surface) text-(--foreground) hover:bg-(--subtle)"
           }`}
         >
 

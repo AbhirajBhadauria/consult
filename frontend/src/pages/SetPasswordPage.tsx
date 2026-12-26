@@ -61,13 +61,13 @@ function Icon({
 // STYLES
 
 const fieldClass =
-  "flex items-center gap-3 rounded-xl border border-[#dce4d8] bg-[#fafbf9] px-3.5 transition focus-within:border-[#34785a] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#34785a]/10";
+  "flex items-center gap-3 rounded-xl border border-(--border) bg-(--subtle) px-3.5 transition focus-within:border-(--accent) focus-within:bg-(--surface) focus-within:ring-2 focus-within:ring-(--accent)/10";
 
 const inputClass =
   "h-12 w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-gray-400 disabled:opacity-60";
 
 const primaryButton =
-  "flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#102e25] text-sm font-semibold text-white transition hover:bg-[#285b47] disabled:cursor-not-allowed disabled:opacity-40";
+  "flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-(--ink) text-sm font-semibold text-white transition hover:bg-(--ink) disabled:cursor-not-allowed disabled:opacity-40";
 
 // MAIN PAGE
 
@@ -287,18 +287,18 @@ export default function SetPasswordPage() {
   // INTERFACE
 
   return (
-    <main className="relative flex min-h-dvh flex-col overflow-hidden bg-[#f7f8f4] text-[#102e25]">
+    <main className="relative flex min-h-dvh flex-col overflow-hidden bg-(--subtle) text-(--foreground)">
 
       {/* BACKGROUND */}
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-48 -top-48 h-96 w-96 rounded-full bg-[#d6f77b]/20 blur-3xl"
+        className="pointer-events-none absolute -left-48 -top-48 h-96 w-96 rounded-full bg-(--subtle)/20 blur-3xl"
       />
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-48 -right-48 h-96 w-96 rounded-full bg-[#34785a]/10 blur-3xl"
+        className="pointer-events-none absolute -bottom-48 -right-48 h-96 w-96 rounded-full bg-(--accent)/10 blur-3xl"
       />
 
       {/* HEADER */}
@@ -308,15 +308,15 @@ export default function SetPasswordPage() {
         <Link
           href="/"
           aria-label="Consult homepage"
-          className="text-3xl font-black tracking-[-0.07em] sm:text-4xl"
+          className="text-3xl font-semibold tracking-[-0.07em] sm:text-4xl"
         >
           consult
-          <span className="text-[#80a94a]">.</span>
+          <span className="text-(--accent)">.</span>
         </Link>
 
         <Link
           href="/login"
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#dce4d8] bg-white px-4 py-2 text-xs font-semibold transition hover:bg-[#edf3e8]"
+          className="inline-flex items-center gap-1.5 rounded-full border border-(--border) bg-(--surface) px-4 py-2 text-xs font-semibold transition hover:bg-(--subtle)"
         >
           <Icon name="back" size={14} />
           Back to login
@@ -330,7 +330,7 @@ export default function SetPasswordPage() {
 
         <div className="w-full max-w-[410px]">
 
-          <div className="rounded-2xl border border-[#dce4d8] bg-white p-6 shadow-[0_8px_40px_rgba(16,46,37,0.05)] sm:p-7">
+          <div className="rounded-xl border border-(--border) bg-(--surface) p-6 shadow-[0_8px_40px_rgba(16,46,37,0.05)] sm:p-7">
 
             {/* CHECKING SESSION */}
 
@@ -344,7 +344,7 @@ export default function SetPasswordPage() {
                 <Icon
                   name="loader"
                   size={28}
-                  className="animate-spin text-[#34785a]"
+                  className="animate-spin text-(--accent)"
                 />
 
                 <h1 className="text-lg font-bold">
@@ -363,7 +363,7 @@ export default function SetPasswordPage() {
 
               <div className="space-y-4 py-3 text-center">
 
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#edf3e8] text-[#34785a]">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-(--subtle) text-(--accent)">
 
                   <Icon
                     name="circleCheck"
@@ -385,7 +385,7 @@ export default function SetPasswordPage() {
 
                 </div>
 
-                <div className="rounded-xl border border-[#dce4d8] bg-[#f7f8f4] p-3">
+                <div className="rounded-xl border border-(--border) bg-(--subtle) p-3">
 
                   <p className="text-[11px] text-gray-500">
                     Your account
@@ -435,7 +435,7 @@ export default function SetPasswordPage() {
                     <Icon
                       name="arrow"
                       size={17}
-                      className="text-[#d6f77b]"
+                      className="text-(--gold)"
                     />
 
                   </Link>
@@ -450,7 +450,7 @@ export default function SetPasswordPage() {
 
               <div className="space-y-4 py-5 text-center">
 
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#edf3e8] text-[#34785a]">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-(--subtle) text-(--accent)">
                   <Icon name="lock" size={24} />
                 </div>
 
@@ -480,7 +480,7 @@ export default function SetPasswordPage() {
 
                 {/* HEADING */}
 
-                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-[#edf3e8] text-[#34785a]">
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-(--subtle) text-(--accent)">
 
                   <Icon name="lock" size={23} />
 
@@ -496,17 +496,17 @@ export default function SetPasswordPage() {
 
                 {/* VERIFIED EMAIL */}
 
-                <div className="mt-4 flex items-center gap-3 rounded-xl border border-[#dce4d8] bg-[#f0f6eb] p-3">
+                <div className="mt-4 flex items-center gap-3 rounded-xl border border-(--border) bg-[#f0f6eb] p-3">
 
                   <Icon
                     name="shield"
                     size={21}
-                    className="shrink-0 text-[#34785a]"
+                    className="shrink-0 text-(--accent)"
                   />
 
                   <div className="min-w-0 flex-1">
 
-                    <p className="text-[10px] font-semibold text-[#34785a]">
+                    <p className="text-[10px] font-semibold text-(--accent)">
                       Verified email
                     </p>
 
@@ -519,7 +519,7 @@ export default function SetPasswordPage() {
                   <Icon
                     name="circleCheck"
                     size={18}
-                    className="shrink-0 text-[#34785a]"
+                    className="shrink-0 text-(--accent)"
                   />
 
                 </div>
@@ -564,7 +564,7 @@ export default function SetPasswordPage() {
                       <Icon
                         name="lock"
                         size={17}
-                        className="shrink-0 text-[#84928a]"
+                        className="shrink-0 text-(--muted)"
                       />
 
                       <input
@@ -603,7 +603,7 @@ export default function SetPasswordPage() {
                             (previous) => !previous
                           )
                         }
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#84928a] hover:bg-[#edf3e8] hover:text-[#34785a]"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-(--muted) hover:bg-(--subtle) hover:text-(--accent)"
                       >
 
                         <Icon
@@ -634,7 +634,7 @@ export default function SetPasswordPage() {
                       <span
                         className={`text-[11px] font-semibold ${
                           isStrong
-                            ? "text-[#34785a]"
+                            ? "text-(--accent)"
                             : "text-gray-500"
                         }`}
                       >
@@ -662,8 +662,8 @@ export default function SetPasswordPage() {
                             strength >= value
                               ? strength <= 2
                                 ? "bg-amber-400"
-                                : "bg-[#34785a]"
-                              : "bg-[#e7ebe4]"
+                                : "bg-(--accent)"
+                              : "bg-(--subtle)"
                           }`}
                         />
 
@@ -673,7 +673,7 @@ export default function SetPasswordPage() {
 
                     {/* REQUIREMENTS GRID */}
 
-                    <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-2 rounded-lg bg-[#f7f8f4] p-3">
+                    <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-2 rounded-lg bg-(--subtle) p-3">
 
                       {requirements.map((item) => (
 
@@ -681,7 +681,7 @@ export default function SetPasswordPage() {
                           key={item.label}
                           className={`flex items-center gap-1.5 text-[11px] transition-colors ${
                             item.valid
-                              ? "text-[#34785a]"
+                              ? "text-(--accent)"
                               : "text-gray-500"
                           }`}
                         >
@@ -722,7 +722,7 @@ export default function SetPasswordPage() {
                       <Icon
                         name="lock"
                         size={17}
-                        className="shrink-0 text-[#84928a]"
+                        className="shrink-0 text-(--muted)"
                       />
 
                       <input
@@ -755,7 +755,7 @@ export default function SetPasswordPage() {
                         <Icon
                           name="check"
                           size={16}
-                          className="shrink-0 text-[#34785a]"
+                          className="shrink-0 text-(--accent)"
                         />
                       )}
 
@@ -773,7 +773,7 @@ export default function SetPasswordPage() {
                             (previous) => !previous
                           )
                         }
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#84928a] hover:bg-[#edf3e8] hover:text-[#34785a]"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-(--muted) hover:bg-(--subtle) hover:text-(--accent)"
                       >
 
                         <Icon
@@ -797,7 +797,7 @@ export default function SetPasswordPage() {
                         aria-live="polite"
                         className={`mt-1.5 flex items-center gap-1 text-[11px] ${
                           passwordsMatch
-                            ? "text-[#34785a]"
+                            ? "text-(--accent)"
                             : "text-red-600"
                         }`}
                       >
@@ -853,7 +853,7 @@ export default function SetPasswordPage() {
                         <Icon
                           name="arrow"
                           size={17}
-                          className="text-[#d6f77b]"
+                          className="text-(--gold)"
                         />
 
                       </>
@@ -871,7 +871,7 @@ export default function SetPasswordPage() {
                   <Icon
                     name="shield"
                     size={14}
-                    className="shrink-0 text-[#34785a]"
+                    className="shrink-0 text-(--accent)"
                   />
 
                   <p className="text-[11px] text-gray-500">
@@ -890,7 +890,7 @@ export default function SetPasswordPage() {
 
           <div className="mt-4 text-center">
 
-            <p className="text-xs font-semibold text-[#34785a]">
+            <p className="text-xs font-semibold text-(--accent)">
               Real experiences. Better decisions.
             </p>
 

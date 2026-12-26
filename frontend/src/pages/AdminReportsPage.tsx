@@ -50,7 +50,7 @@ type ReportData = {
 const PAGE_SIZE = 50;
 
 const cardClass =
-  "rounded-xl border border-[#dce4d8] bg-white p-4";
+  "rounded-xl border border-(--border) bg-(--surface) p-4";
 
 function getErrorMessage(error: unknown): string {
   if (
@@ -301,23 +301,23 @@ export default function AdminReportsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#f5f7f3] text-[#183c35]">
+    <div className="min-h-screen bg-(--subtle) text-(--foreground)">
 
       {/* HEADER */}
 
-      <header className="sticky top-0 z-30 border-b border-[#dce4d8] bg-white">
+      <header className="sticky top-0 z-30 border-b border-(--border) bg-(--surface)">
 
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
 
           <Link
             href="/admin"
-            className="text-3xl font-black tracking-tight"
+            className="text-3xl font-semibold tracking-tight"
           >
             consult
-            <span className="text-[#80a94a]">.</span>
+            <span className="text-(--accent)">.</span>
           </Link>
 
-          <div className="flex items-center gap-2 rounded-full bg-[#edf3e8] px-3 py-2 text-xs font-semibold text-[#34785a]">
+          <div className="flex items-center gap-2 rounded-full bg-(--subtle) px-3 py-2 text-xs font-semibold text-(--accent)">
 
             <ShieldCheck size={16} />
 
@@ -335,7 +335,7 @@ export default function AdminReportsPage() {
 
         <Link
           href="/admin"
-          className="inline-flex items-center gap-2 text-xs text-gray-500 hover:text-[#34785a]"
+          className="inline-flex items-center gap-2 text-xs text-gray-500 hover:text-(--accent)"
         >
           <ArrowLeft size={16} />
 
@@ -362,7 +362,7 @@ export default function AdminReportsPage() {
             type="button"
             disabled={loading || saving}
             onClick={refreshReports}
-            className="flex items-center gap-2 rounded-lg border border-[#dce4d8] bg-white px-3 py-2.5 text-xs font-semibold disabled:opacity-50"
+            className="flex items-center gap-2 rounded-lg border border-(--border) bg-(--surface) px-3 py-2.5 text-xs font-semibold disabled:opacity-50"
           >
 
             <RefreshCw
@@ -394,8 +394,8 @@ export default function AdminReportsPage() {
                   }
                   className={`${cardClass} text-left transition ${
                     filter === stat.status
-                      ? "ring-1 ring-[#34785a]"
-                      : "hover:border-[#80a94a]"
+                      ? "ring-1 ring-(--accent)"
+                      : "hover:border-(--accent)"
                   }`}
                 >
 
@@ -426,7 +426,7 @@ export default function AdminReportsPage() {
 
           <div className="flex flex-col gap-3 sm:flex-row">
 
-            <div className="flex flex-1 items-center gap-2 rounded-lg border border-[#dce4d8] px-3">
+            <div className="flex flex-1 items-center gap-2 rounded-lg border border-(--border) px-3">
 
               <Search
                 size={17}
@@ -468,7 +468,7 @@ export default function AdminReportsPage() {
                   event.target.value as FilterStatus
                 )
               }
-              className="rounded-lg border border-[#dce4d8] bg-white px-3 py-3 text-xs outline-none"
+              className="rounded-lg border border-(--border) bg-(--surface) px-3 py-3 text-xs outline-none"
             >
 
               <option value="all">
@@ -545,7 +545,7 @@ export default function AdminReportsPage() {
 
             <Loader2
               size={22}
-              className="animate-spin text-[#34785a]"
+              className="animate-spin text-(--accent)"
             />
 
             Loading reports...
@@ -568,7 +568,7 @@ export default function AdminReportsPage() {
 
                 <div className="flex flex-wrap items-center gap-2">
 
-                  <span className="rounded-full bg-[#edf3e8] px-2.5 py-1 text-[10px] font-semibold capitalize text-[#34785a]">
+                  <span className="rounded-full bg-(--subtle) px-2.5 py-1 text-[10px] font-semibold capitalize text-(--accent)">
                     {report.content_type}
                   </span>
 
@@ -606,7 +606,7 @@ export default function AdminReportsPage() {
 
                 {/* REPORT DETAILS */}
 
-                <div className="mt-3 rounded-lg border border-[#edf0eb] bg-[#f5f7f3] p-3">
+                <div className="mt-3 rounded-lg border border-(--border) bg-(--subtle) p-3">
 
                   <div className="flex items-center gap-2 text-xs font-bold">
 
@@ -660,12 +660,12 @@ export default function AdminReportsPage() {
 
                 {/* REPORT ACTIONS */}
 
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#edf0eb] pt-3">
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-(--border) pt-3">
 
                   {report.question_id && (
                     <Link
                       href={`/thread/${report.question_id}`}
-                      className="flex items-center gap-1.5 rounded-lg border border-[#dce4d8] px-3 py-2 text-xs font-semibold text-[#34785a] hover:bg-[#f5f7f3]"
+                      className="flex items-center gap-1.5 rounded-lg border border-(--border) px-3 py-2 text-xs font-semibold text-(--accent) hover:bg-(--subtle)"
                     >
 
                       View discussion
@@ -677,7 +677,7 @@ export default function AdminReportsPage() {
 
                   <Link
                     href="/admin/moderation"
-                    className="flex items-center gap-1.5 rounded-lg border border-[#dce4d8] px-3 py-2 text-xs font-semibold text-[#34785a] hover:bg-[#f5f7f3]"
+                    className="flex items-center gap-1.5 rounded-lg border border-(--border) px-3 py-2 text-xs font-semibold text-(--accent) hover:bg-(--subtle)"
                   >
 
                     <ShieldCheck size={15} />
@@ -712,7 +712,7 @@ export default function AdminReportsPage() {
                             "reviewed"
                           )
                         }
-                        className="flex items-center gap-2 rounded-lg bg-[#183c35] px-3 py-2 text-xs font-semibold text-white hover:bg-[#28584c] disabled:opacity-50"
+                        className="flex items-center gap-2 rounded-lg bg-(--ink) px-3 py-2 text-xs font-semibold text-white hover:bg-[#28584c] disabled:opacity-50"
                       >
 
                         <CheckCircle size={15} />
@@ -752,7 +752,7 @@ export default function AdminReportsPage() {
 
             {/* PAGINATION */}
 
-            <div className="flex items-center justify-between rounded-xl border border-[#dce4d8] bg-white p-3">
+            <div className="flex items-center justify-between rounded-xl border border-(--border) bg-(--surface) p-3">
 
               <button
                 type="button"
@@ -812,7 +812,7 @@ export default function AdminReportsPage() {
             role="dialog"
             aria-modal="true"
             aria-label="Review report"
-            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-xl"
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-(--surface) p-5"
           >
 
             <div className="flex items-center justify-between gap-3">
@@ -839,7 +839,7 @@ export default function AdminReportsPage() {
 
             </div>
 
-            <div className="mt-3 rounded-lg bg-[#f5f7f3] p-3">
+            <div className="mt-3 rounded-lg bg-(--subtle) p-3">
 
               <p className="line-clamp-2 text-xs font-bold">
                 {selected.title}
@@ -868,7 +868,7 @@ export default function AdminReportsPage() {
               maxLength={500}
               rows={4}
               placeholder="Explain your review decision..."
-              className="mt-2 w-full resize-none rounded-xl border border-[#dce4d8] p-3 text-sm outline-none focus:border-[#34785a]"
+              className="mt-2 w-full resize-none rounded-xl border border-(--border) p-3 text-sm outline-none focus:border-(--accent)"
             />
 
             <p className="mt-1 text-right text-[10px] text-gray-400">
@@ -913,7 +913,7 @@ export default function AdminReportsPage() {
                   reason.trim().length < 5
                 }
                 onClick={reviewReport}
-                className="flex items-center justify-center gap-2 rounded-lg bg-[#183c35] py-3 text-xs font-semibold text-white disabled:opacity-50"
+                className="flex items-center justify-center gap-2 rounded-lg bg-(--ink) py-3 text-xs font-semibold text-white disabled:opacity-50"
               >
 
                 {saving && (

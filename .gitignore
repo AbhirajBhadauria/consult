@@ -7,3 +7,17 @@ dist/
 *.log
 coverage/
 .next/
+.env
+.env.local
+.env.*
+!.env.example
+node_modules/
+# Local secrets and generated files
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.DS_Store
+frontend-backup-v1/
+src-old/

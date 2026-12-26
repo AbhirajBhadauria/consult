@@ -131,9 +131,9 @@ export default function Home() {
 
           <Link
             href="/"
-            className="text-3xl font-extrabold tracking-tighter"
+            className="text-3xl font-semibold tracking-tighter"
           >
-            Consult<span className="text-[#80a94a]">.</span>
+            Consult<span className="text-(--accent)">.</span>
           </Link>
 
           <div className="hidden items-center gap-8 lg:flex">
@@ -146,7 +146,7 @@ export default function Home() {
               Community
             </a>
 
-            <Link href="/knowledge" className="nav-link">
+            <Link href="/library" className="nav-link">
               Library
             </Link>
 
@@ -298,15 +298,15 @@ export default function Home() {
 
           <div className="fade-up delay-3">
 
-            <div className="floating rounded-3xl border border-white/20 bg-white/10 p-7 backdrop-blur-xl">
+            <div className="floating rounded-xl border border-white/20 bg-white/10 p-7 backdrop-blur-xl">
 
               <div className="flex items-center justify-between">
 
-                <span className="text-xs font-bold tracking-wider text-[#d6f77b]">
+                <span className="text-xs font-bold tracking-wider text-(--gold)">
                   ✦ EXAMPLE DISCUSSION
                 </span>
 
-                <span className="text-[#d6f77b]">
+                <span className="text-(--gold)">
                   ◇
                 </span>
 
@@ -314,7 +314,7 @@ export default function Home() {
 
               <div className="mt-7 flex items-center gap-4">
 
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#d6f77b] text-xl font-bold text-[#102e25]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-(--subtle) text-xl font-bold text-(--foreground)">
                   S
                 </div>
 
@@ -337,7 +337,7 @@ export default function Home() {
                 affecting my sales?
               </h3>
 
-              <span className="mt-4 inline-block rounded-lg bg-white/10 px-3 py-2 text-xs text-[#d6f77b]">
+              <span className="mt-4 inline-block rounded-lg bg-white/10 px-3 py-2 text-xs text-(--gold)">
                 Returns &amp; Logistics
               </span>
 
@@ -375,7 +375,7 @@ export default function Home() {
             (brand) => (
               <span
                 key={brand}
-                className="text-2xl font-extrabold tracking-tighter text-[var(--muted)] transition-all duration-300 hover:-translate-y-1 hover:text-[var(--foreground)] md:text-3xl"
+                className="text-2xl font-semibold tracking-tighter text-[var(--muted)] transition-all duration-300 hover:text-[var(--foreground)] md:text-3xl"
               >
                 {brand}
               </span>
@@ -399,7 +399,7 @@ export default function Home() {
             Why Consult?
           </span>
 
-          <h2 className="mt-6 text-4xl font-extrabold md:text-5xl">
+          <h2 className="mt-6 text-4xl font-semibold md:text-5xl">
             Everything you need
             <br />
             <span className="gradient-text">
@@ -446,7 +446,7 @@ export default function Home() {
 
               <div className="mt-auto pt-6 text-sm font-bold">
                 Explore
-                <span className="ml-2 inline-block transition-transform group-hover:translate-x-2">
+                <span className="ml-2 inline-block transition-transform group-">
                   ↗
                 </span>
               </div>
@@ -470,7 +470,7 @@ export default function Home() {
           Knowledge Community
         </span>
 
-        <h2 className="mt-6 text-4xl font-extrabold md:text-5xl">
+        <h2 className="mt-6 text-4xl font-semibold md:text-5xl">
           Real problems.
           <br />
           <span className="gradient-text">
@@ -498,7 +498,7 @@ export default function Home() {
                   onClick={() => setCategory(item)}
                   className={`rounded-full border px-5 py-3 text-sm font-semibold transition-all ${
                     category === item
-                      ? "border-[#d6f77b] bg-[#d6f77b] text-[#102e25]"
+                      ? "border-[#d6f77b] bg-(--subtle) text-(--foreground)"
                       : "border-[var(--border)] bg-[var(--surface)]"
                   }`}
                 >
@@ -540,7 +540,7 @@ export default function Home() {
                   {item.platform}
                 </span>
 
-                <span className="rounded-full bg-[#d6f77b] px-3 py-1 text-xs font-bold text-[#102e25]">
+                <span className="rounded-full bg-(--subtle) px-3 py-1 text-xs font-bold text-(--foreground)">
                   {item.category}
                 </span>
 
@@ -606,7 +606,7 @@ export default function Home() {
 
       <section className="mx-auto max-w-7xl px-5 py-16 md:px-10">
 
-        <div className="rounded-3xl bg-[#102e25] p-8 text-white md:p-16">
+        <div className="rounded-xl bg-(--ink) p-8 text-white md:p-16">
 
           <div className="text-center">
 
@@ -614,10 +614,10 @@ export default function Home() {
               Simple by design
             </span>
 
-            <h2 className="mt-6 text-4xl font-extrabold md:text-5xl">
+            <h2 className="mt-6 text-4xl font-semibold md:text-5xl">
               From question
               <br />
-              <span className="text-[#d6f77b]">
+              <span className="text-(--gold)">
                 to clarity.
               </span>
             </h2>
@@ -643,10 +643,10 @@ export default function Home() {
 
               <div
                 key={step.title}
-                className="rounded-2xl border border-white/20 bg-white/5 p-7 transition-all duration-300 hover:-translate-y-2 hover:bg-white/10"
+                className="rounded-xl border border-white/20 bg-white/5 p-7 transition-all duration-300 hover:bg-white/10"
               >
 
-                <span className="text-4xl font-extrabold text-[#d6f77b]">
+                <span className="text-4xl font-semibold text-(--gold)">
                   0{index + 1}
                 </span>
 
@@ -681,7 +681,7 @@ export default function Home() {
             Frequently Asked Questions
           </span>
 
-          <h2 className="mt-6 text-4xl font-extrabold">
+          <h2 className="mt-6 text-4xl font-semibold">
             Have questions?
           </h2>
 
@@ -693,7 +693,7 @@ export default function Home() {
 
             <div
               key={faq.question}
-              className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]"
+              className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]"
             >
 
               <button
@@ -746,9 +746,9 @@ export default function Home() {
 
       <section className="mx-auto max-w-7xl px-5 py-16 md:px-10">
 
-        <div className="rounded-3xl bg-[#d6f77b] px-6 py-20 text-center text-[#102e25]">
+        <div className="rounded-xl bg-(--subtle) px-6 py-20 text-center text-(--foreground)">
 
-          <h2 className="text-5xl font-extrabold tracking-tighter md:text-6xl">
+          <h2 className="text-5xl font-semibold tracking-tighter md:text-6xl">
             Better sellers.
             <br />
             Together.
@@ -780,9 +780,9 @@ export default function Home() {
 
             <Link
               href="/"
-              className="text-3xl font-extrabold tracking-tighter"
+              className="text-3xl font-semibold tracking-tighter"
             >
-              Consult<span className="text-[#80a94a]">.</span>
+              Consult<span className="text-(--accent)">.</span>
             </Link>
 
             <p className="mt-4 text-sm text-[var(--muted)]">

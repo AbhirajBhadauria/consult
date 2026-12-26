@@ -51,10 +51,10 @@ type DashboardData = {
 // CONSTANTS
 
 const card =
-  "rounded-xl border border-[#dce4d8] bg-white";
+  "rounded-xl border border-(--border) bg-(--surface)";
 
 const button =
-  "inline-flex items-center justify-center gap-2 rounded-lg border border-[#dce4d8] bg-white px-3 py-2 text-xs font-semibold transition hover:bg-[#edf3e8] disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-xs font-semibold transition hover:bg-(--subtle) disabled:opacity-50";
 
 const navigation = [
   {
@@ -147,7 +147,7 @@ function Sidebar({
           <div key={item.href}>
 
             {index === 3 && (
-              <div className="mb-2 mt-4 border-t border-[#edf0eb] pt-3">
+              <div className="mb-2 mt-4 border-t border-(--border) pt-3">
                 <p className="px-3 text-[10px] font-bold uppercase tracking-widest text-gray-400">
                   Community
                 </p>
@@ -160,8 +160,8 @@ function Sidebar({
               aria-current={active ? "page" : undefined}
               className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-medium transition ${
                 active
-                  ? "bg-[#e8efe4] font-semibold text-[#102e25]"
-                  : "text-gray-600 hover:bg-[#f7f8f4]"
+                  ? "bg-[#e8efe4] font-semibold text-(--foreground)"
+                  : "text-gray-600 hover:bg-(--subtle)"
               }`}
             >
               <Icon size={17} />
@@ -492,11 +492,11 @@ export default function AdminPage() {
   // INTERFACE
 
   return (
-    <div className="min-h-screen bg-[#f7f8f4] text-[#102e25]">
+    <div className="min-h-screen bg-(--subtle) text-(--foreground)">
 
       {/* TOP NAVIGATION */}
 
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#102e25] text-white">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-(--ink) text-white">
 
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
 
@@ -518,10 +518,10 @@ export default function AdminPage() {
 
             <Link
               href="/admin"
-              className="text-3xl font-black tracking-tighter"
+              className="text-3xl font-semibold tracking-tighter"
             >
               consult
-              <span className="text-[#d6f77b]">.</span>
+              <span className="text-(--gold)">.</span>
             </Link>
 
             <span className="hidden border-l border-white/20 pl-3 text-xs text-white/60 sm:block">
@@ -544,7 +544,7 @@ export default function AdminPage() {
 
               <ShieldCheck
                 size={15}
-                className="text-[#d6f77b]"
+                className="text-(--gold)"
               />
 
               Admin
@@ -558,7 +558,7 @@ export default function AdminPage() {
         {/* MOBILE MENU */}
 
         {mobileMenu && (
-          <div className="border-t border-[#dce4d8] bg-white p-3 text-[#102e25] lg:hidden">
+          <div className="border-t border-(--border) bg-(--surface) p-3 text-(--foreground) lg:hidden">
             <Sidebar
               onNavigate={() => setMobileMenu(false)}
             />
@@ -573,15 +573,15 @@ export default function AdminPage() {
 
         {/* DESKTOP SIDEBAR */}
 
-        <aside className="sticky top-14 hidden h-[calc(100vh-56px)] flex-col border-r border-[#dce4d8] bg-white p-3 lg:flex">
+        <aside className="sticky top-14 hidden h-[calc(100vh-56px)] flex-col border-r border-(--border) bg-(--surface) p-3 lg:flex">
 
           <Sidebar />
 
-          <div className="mt-auto border-t border-[#edf0eb] px-2 pt-4">
+          <div className="mt-auto border-t border-(--border) px-2 pt-4">
 
             <div className="flex items-center gap-2">
 
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#edf3e8] text-[#34785a]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-(--subtle) text-(--accent)">
                 <ShieldCheck size={20} />
               </div>
 
@@ -679,7 +679,7 @@ export default function AdminPage() {
             className={`${card} overflow-hidden`}
           >
 
-            <div className="flex items-center justify-between border-b border-[#edf0eb] px-4 py-3">
+            <div className="flex items-center justify-between border-b border-(--border) px-4 py-3">
 
               <h2 className="text-sm font-bold">
                 Community statistics
@@ -691,7 +691,7 @@ export default function AdminPage() {
 
             </div>
 
-            <div className="grid grid-cols-2 gap-px bg-[#edf0eb] md:grid-cols-3 2xl:grid-cols-6">
+            <div className="grid grid-cols-2 gap-px bg-(--subtle) md:grid-cols-3 2xl:grid-cols-6">
 
               {stats.map((item) => {
                 const Icon = item.icon;
@@ -699,14 +699,14 @@ export default function AdminPage() {
                 return (
                   <div
                     key={item.label}
-                    className="min-w-0 bg-white p-3 sm:p-4"
+                    className="min-w-0 bg-(--surface) p-3 sm:p-4"
                   >
 
                     <div className="flex items-center gap-2">
 
                       <Icon
                         size={16}
-                        className="shrink-0 text-[#34785a]"
+                        className="shrink-0 text-(--accent)"
                       />
 
                       <p className="text-[11px] font-medium text-gray-500">
@@ -749,7 +749,7 @@ export default function AdminPage() {
 
                 <CheckCircle2
                   size={17}
-                  className="text-[#34785a]"
+                  className="text-(--accent)"
                 />
 
               </div>
@@ -768,7 +768,7 @@ export default function AdminPage() {
 
                       <div className="flex items-center gap-2 text-xs text-gray-500">
 
-                        <span className="h-2 w-2 rounded-full bg-[#34785a]" />
+                        <span className="h-2 w-2 rounded-full bg-(--accent)" />
 
                         Resolved
 
@@ -801,7 +801,7 @@ export default function AdminPage() {
 
                     </div>
 
-                    <div className="flex justify-between border-t border-[#edf0eb] pt-2 text-xs">
+                    <div className="flex justify-between border-t border-(--border) pt-2 text-xs">
 
                       <span className="text-gray-500">
                         Total questions
@@ -835,7 +835,7 @@ export default function AdminPage() {
 
                   <TrendingUp
                     size={17}
-                    className="text-[#34785a]"
+                    className="text-(--accent)"
                   />
 
                   <h2 className="text-sm font-bold">
@@ -869,12 +869,12 @@ export default function AdminPage() {
                   return (
                     <div
                       key={item.label}
-                      className="rounded-lg bg-[#f7f8f4] p-3"
+                      className="rounded-lg bg-(--subtle) p-3"
                     >
 
                       <Icon
                         size={17}
-                        className="text-[#34785a]"
+                        className="text-(--accent)"
                       />
 
                       <p className="mt-2 text-2xl font-bold tabular-nums">
@@ -923,10 +923,10 @@ export default function AdminPage() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="group flex items-center gap-3 rounded-xl border border-[#dce4d8] bg-[#edf3e8] p-3 transition hover:border-[#34785a]"
+                  className="group flex items-center gap-3 rounded-xl border border-(--border) bg-(--subtle) p-3 transition hover:border-(--accent)"
                 >
 
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#34785a]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-(--surface) text-(--accent)">
                     <Icon size={19} />
                   </div>
 
@@ -944,7 +944,7 @@ export default function AdminPage() {
 
                   <ArrowRight
                     size={16}
-                    className="shrink-0 text-[#34785a] transition group-hover:translate-x-1"
+                    className="shrink-0 text-(--accent) transition group-"
                   />
 
                 </Link>
@@ -973,7 +973,7 @@ export default function AdminPage() {
 
               <Link
                 href="/admin/moderation"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#edf3e8] px-3 py-2 text-xs font-semibold text-[#34785a] hover:bg-[#dce8d8]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-(--subtle) px-3 py-2 text-xs font-semibold text-(--accent) hover:bg-[#dce8d8]"
               >
                 <ShieldAlert size={14} />
                 Moderate
@@ -985,7 +985,7 @@ export default function AdminPage() {
 
             <div className="flex flex-col gap-2 px-4 pb-3 sm:flex-row">
 
-              <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[#dce4d8] bg-[#fafbf9] px-3 focus-within:border-[#34785a]">
+              <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-(--border) bg-(--subtle) px-3 focus-within:border-(--accent)">
 
                 <Search
                   size={16}
@@ -1012,7 +1012,7 @@ export default function AdminPage() {
                       setSearch("");
                       setShowAll(false);
                     }}
-                    className="text-gray-400 hover:text-[#102e25]"
+                    className="text-gray-400 hover:text-(--foreground)"
                   >
                     <X size={15} />
                   </button>
@@ -1029,7 +1029,7 @@ export default function AdminPage() {
                     setPlatform(event.target.value);
                     setShowAll(false);
                   }}
-                  className="min-w-0 rounded-lg border border-[#dce4d8] bg-white px-3 py-2 text-xs outline-none focus:border-[#34785a]"
+                  className="min-w-0 rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-xs outline-none focus:border-(--accent)"
                 >
                   <option value="all">
                     All platforms
@@ -1050,7 +1050,7 @@ export default function AdminPage() {
                     setStatus(event.target.value);
                     setShowAll(false);
                   }}
-                  className="min-w-0 rounded-lg border border-[#dce4d8] bg-white px-3 py-2 text-xs outline-none focus:border-[#34785a]"
+                  className="min-w-0 rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-xs outline-none focus:border-(--accent)"
                 >
                   <option value="all">
                     All statuses
@@ -1072,7 +1072,7 @@ export default function AdminPage() {
 
             {/* LIST HEADER */}
 
-            <div className="hidden grid-cols-[minmax(0,1fr)_100px_100px_90px_20px] gap-3 border-y border-[#edf0eb] bg-[#f7f8f4] px-4 py-2 text-[10px] font-semibold uppercase tracking-wide text-gray-400 md:grid">
+            <div className="hidden grid-cols-[minmax(0,1fr)_100px_100px_90px_20px] gap-3 border-y border-(--border) bg-(--subtle) px-4 py-2 text-[10px] font-semibold uppercase tracking-wide text-gray-400 md:grid">
 
               <span>Discussion</span>
               <span>Platform</span>
@@ -1114,19 +1114,19 @@ export default function AdminPage() {
 
             {!loading && !error && dashboard && (
 
-              <div className="divide-y divide-[#edf0eb] border-t border-[#edf0eb] md:border-t-0">
+              <div className="divide-y divide-[#edf0eb] border-t border-(--border) md:border-t-0">
 
                 {visibleQuestions.map((question) => (
 
                   <Link
                     key={question.id}
                     href={`/thread/${question.id}`}
-                    className="group flex items-center gap-3 px-4 py-3 transition hover:bg-[#fafbf9] md:grid md:grid-cols-[minmax(0,1fr)_100px_100px_90px_20px]"
+                    className="group flex items-center gap-3 px-4 py-3 transition hover:bg-(--subtle) md:grid md:grid-cols-[minmax(0,1fr)_100px_100px_90px_20px]"
                   >
 
                     <div className="flex min-w-0 flex-1 items-center gap-3">
 
-                      <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#edf3e8] text-sm font-bold text-[#34785a] sm:flex">
+                      <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-(--subtle) text-sm font-bold text-(--accent) sm:flex">
                         {(question.platform || "O")
                           .charAt(0)
                           .toUpperCase()}
@@ -1134,7 +1134,7 @@ export default function AdminPage() {
 
                       <div className="min-w-0">
 
-                        <h3 className="line-clamp-2 break-words text-xs font-semibold leading-5 group-hover:text-[#34785a] sm:text-sm">
+                        <h3 className="line-clamp-2 break-words text-xs font-semibold leading-5 group-hover:text-(--accent) sm:text-sm">
                           {question.title}
                         </h3>
 
@@ -1166,7 +1166,7 @@ export default function AdminPage() {
 
                     <ArrowUpRight
                       size={16}
-                      className="shrink-0 text-gray-400 group-hover:text-[#34785a]"
+                      className="shrink-0 text-gray-400 group-hover:text-(--accent)"
                     />
 
                   </Link>
@@ -1179,7 +1179,7 @@ export default function AdminPage() {
 
                   <div className="px-4 py-10 text-center">
 
-                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#edf3e8] text-[#34785a]">
+                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-(--subtle) text-(--accent)">
                       <MessageSquare size={22} />
                     </div>
 
@@ -1208,7 +1208,7 @@ export default function AdminPage() {
             )}
 
             {!loading && error && (
-              <p className="border-t border-[#edf0eb] py-8 text-center text-xs text-gray-400">
+              <p className="border-t border-(--border) py-8 text-center text-xs text-gray-400">
                 Discussions unavailable. Refresh to try again.
               </p>
             )}
@@ -1217,7 +1217,7 @@ export default function AdminPage() {
 
             {!loading && !error && dashboard && (
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#edf0eb] px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-(--border) px-4 py-3">
 
                 <p className="text-[11px] text-gray-400">
                   Showing {visibleQuestions.length} of{" "}
@@ -1231,7 +1231,7 @@ export default function AdminPage() {
                     onClick={() =>
                       setShowAll((previous) => !previous)
                     }
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#34785a] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-(--accent) hover:underline"
                   >
                     {showAll
                       ? "Show fewer"
@@ -1258,7 +1258,7 @@ export default function AdminPage() {
 
             <Link
               href="/home"
-              className="inline-flex items-center gap-1 text-[#34785a]"
+              className="inline-flex items-center gap-1 text-(--accent)"
             >
               Return to community
               <ArrowUpRight size={12} />

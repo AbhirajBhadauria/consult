@@ -172,18 +172,18 @@ export default function LoginPage() {
   // INTERFACE
 
   return (
-    <main className="relative flex min-h-dvh flex-col overflow-hidden bg-[#f7f8f4] text-[#102e25]">
+    <main className="relative flex min-h-dvh flex-col overflow-hidden bg-(--subtle) text-(--foreground)">
 
       {/* BACKGROUND DECORATION */}
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-48 -top-48 h-96 w-96 rounded-full bg-[#d6f77b]/20 blur-3xl"
+        className="pointer-events-none absolute -left-48 -top-48 h-96 w-96 rounded-full bg-(--subtle)/20 blur-3xl"
       />
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-48 -right-48 h-96 w-96 rounded-full bg-[#34785a]/10 blur-3xl"
+        className="pointer-events-none absolute -bottom-48 -right-48 h-96 w-96 rounded-full bg-(--accent)/10 blur-3xl"
       />
 
       {/* HEADER */}
@@ -193,10 +193,10 @@ export default function LoginPage() {
         <Link
           href="/"
           aria-label="Consult homepage"
-          className="text-3xl font-black tracking-[-0.07em] sm:text-4xl"
+          className="text-3xl font-semibold tracking-[-0.07em] sm:text-4xl"
         >
           consult
-          <span className="text-[#80a94a]">
+          <span className="text-(--accent)">
             .
           </span>
         </Link>
@@ -209,7 +209,7 @@ export default function LoginPage() {
 
           <Link
             href="/signup"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#dce4d8] bg-white px-4 py-2 text-xs font-semibold transition hover:border-[#34785a] hover:bg-[#edf3e8]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-(--border) bg-(--surface) px-4 py-2 text-xs font-semibold transition hover:border-(--accent) hover:bg-(--subtle)"
           >
             Sign up
 
@@ -231,11 +231,11 @@ export default function LoginPage() {
 
           {/* LOGIN CARD */}
 
-          <div className="rounded-2xl border border-[#dce4d8] bg-white p-6 shadow-[0_8px_40px_rgba(16,46,37,0.05)] sm:p-8">
+          <div className="rounded-xl border border-(--border) bg-(--surface) p-6 shadow-[0_8px_40px_rgba(16,46,37,0.05)] sm:p-8">
 
             {/* WELCOME ICON */}
 
-            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[#edf3e8] text-[#34785a]">
+            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-(--subtle) text-(--accent)">
 
               <Icon
                 name="arrow"
@@ -291,12 +291,12 @@ export default function LoginPage() {
                   Email address
                 </label>
 
-                <div className="flex items-center gap-3 rounded-xl border border-[#dce4d8] bg-[#fafbf9] px-3.5 transition focus-within:border-[#34785a] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#34785a]/10">
+                <div className="flex items-center gap-3 rounded-xl border border-(--border) bg-(--subtle) px-3.5 transition focus-within:border-(--accent) focus-within:bg-(--surface) focus-within:ring-2 focus-within:ring-(--accent)/10">
 
                   <Icon
                     name="mail"
                     size={17}
-                    className="shrink-0 text-[#84928a]"
+                    className="shrink-0 text-(--muted)"
                   />
 
                   <input
@@ -337,19 +337,19 @@ export default function LoginPage() {
 
                   <Link
                     href="/forgot-password"
-                    className="text-[11px] font-semibold text-[#34785a] hover:underline"
+                    className="text-[11px] font-semibold text-(--accent) hover:underline"
                   >
                     Forgot password?
                   </Link>
 
                 </div>
 
-                <div className="flex items-center gap-3 rounded-xl border border-[#dce4d8] bg-[#fafbf9] px-3.5 transition focus-within:border-[#34785a] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#34785a]/10">
+                <div className="flex items-center gap-3 rounded-xl border border-(--border) bg-(--subtle) px-3.5 transition focus-within:border-(--accent) focus-within:bg-(--surface) focus-within:ring-2 focus-within:ring-(--accent)/10">
 
                   <Icon
                     name="lock"
                     size={17}
-                    className="shrink-0 text-[#84928a]"
+                    className="shrink-0 text-(--muted)"
                   />
 
                   <input
@@ -386,7 +386,7 @@ export default function LoginPage() {
                         (previous) => !previous
                       )
                     }
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#84928a] transition hover:bg-[#edf3e8] hover:text-[#34785a] disabled:opacity-50"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-(--muted) transition hover:bg-(--subtle) hover:text-(--accent) disabled:opacity-50"
                   >
 
                     <Icon
@@ -410,7 +410,7 @@ export default function LoginPage() {
                 type="submit"
                 disabled={loading}
                 aria-busy={loading}
-                className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#102e25] text-sm font-semibold text-white transition hover:bg-[#285b47] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#34785a] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+                className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-(--ink) text-sm font-semibold text-white transition hover:bg-(--ink) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#34785a] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
               >
 
                 {loading ? (
@@ -436,7 +436,7 @@ export default function LoginPage() {
                     <Icon
                       name="arrow"
                       size={17}
-                      className="text-[#d6f77b] transition-transform group-hover:translate-x-1"
+                      className="text-(--gold) transition-transform group-"
                     />
 
                   </>
@@ -451,13 +451,13 @@ export default function LoginPage() {
 
             <div className="my-5 flex items-center gap-3">
 
-              <div className="h-px flex-1 bg-[#e7ebe4]" />
+              <div className="h-px flex-1 bg-(--subtle)" />
 
               <span className="text-[11px] text-gray-400">
                 New to Consult?
               </span>
 
-              <div className="h-px flex-1 bg-[#e7ebe4]" />
+              <div className="h-px flex-1 bg-(--subtle)" />
 
             </div>
 
@@ -465,7 +465,7 @@ export default function LoginPage() {
 
             <Link
               href="/signup"
-              className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#d6f77b] text-sm font-bold text-[#102e25] transition hover:bg-[#c5e969] active:scale-[0.99]"
+              className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-(--subtle) text-sm font-bold text-(--foreground) transition hover:bg-[#c5e969] active:scale-[0.99]"
             >
 
               Create an account
@@ -473,7 +473,7 @@ export default function LoginPage() {
               <Icon
                 name="arrow"
                 size={16}
-                className="transition-transform group-hover:translate-x-1"
+                className="transition-transform group-"
               />
 
             </Link>
@@ -485,7 +485,7 @@ export default function LoginPage() {
               <Icon
                 name="shield"
                 size={14}
-                className="shrink-0 text-[#34785a]"
+                className="shrink-0 text-(--accent)"
               />
 
               <p className="text-[11px] text-gray-500">
@@ -500,7 +500,7 @@ export default function LoginPage() {
 
           <div className="mt-5 text-center">
 
-            <p className="text-xs font-semibold tracking-tight text-[#34785a]">
+            <p className="text-xs font-semibold tracking-tight text-(--accent)">
               Real experiences. Better decisions.
             </p>
 

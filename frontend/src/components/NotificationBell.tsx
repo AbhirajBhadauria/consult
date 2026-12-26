@@ -9,18 +9,20 @@ export default function NotificationBell() {
   useEffect(() => {
     let active = true;
 
-    async function loadCount() {
+    async function loadNotifications() {
       try {
-        const { data, error } =
-          await supabase.rpc("get_notifications", {
+        const { data, error } = await supabase.rpc(
+          "get_notifications",
+          {
             p_limit: 1,
             p_offset: 0,
-          });
+          }
+        );
 
         if (!active) return;
 
         if (error) {
-          setCount(0);
+          console.error("Notification error:", error.message);
           return;
         }
 
@@ -28,49 +30,38 @@ export default function NotificationBell() {
           ? data[0]
           : data;
 
-        setCount(
-          Number(result?.unread_count || 0)
-        );
+        setCount(Number(result?.unread_count ?? 0));
 
-      } catch {
-        if (active) {
-          setCount(0);
-        }
+      } catch (error) {
+        console.error("Notification fetch failed:", error);
       }
     }
 
-    void loadCount();
+    void loadNotifications();
 
     const timer = window.setInterval(() => {
-      void loadCount();
+      void loadNotifications();
     }, 30000);
 
-    window.addEventListener("focus", loadCount);
+    const handleFocus = () => {
+      void loadNotifications();
+    };
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(
-      (event) => {
-        if (event === "SIGNED_OUT") {
-          setCount(0);
-        }
-      }
-    );
+    window.addEventListener("focus", handleFocus);
 
     return () => {
       active = false;
       window.clearInterval(timer);
-      window.removeEventListener("focus", loadCount);
-      subscription.unsubscribe();
+      window.removeEventListener("focus", handleFocus);
     };
   }, []);
 
   return (
     <Link
       href="/notifications"
-      aria-label={`${count} unread notifications`}
       title="Notifications"
-      className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#dce4d8] bg-white text-[#183c35] transition hover:bg-[#edf3e8]"
+      aria-label={`${count} unread notifications`}
+      className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-(--border) bg-(--surface) text-(--foreground) transition hover:bg-(--subtle)"
     >
       <Bell size={21} />
 

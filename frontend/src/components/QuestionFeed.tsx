@@ -281,10 +281,10 @@ export default function QuestionFeed({
   });
 
   const actionClass =
-    "rounded-full px-3 py-2 text-xs font-medium text-[#64756a] transition-colors hover:bg-[#edf3e8] hover:text-[#102e25]";
+    "rounded-full px-3 py-2 text-xs font-medium text-(--muted) transition-colors hover:bg-(--subtle) hover:text-(--foreground)";
 
   return (
-    <section className="mx-auto mt-6 max-w-3xl text-[#102e25]">
+    <section className="mx-auto mt-6 max-w-3xl text-(--foreground)">
 
       {/* Community heading */}
 
@@ -302,7 +302,7 @@ export default function QuestionFeed({
 
         <Link
           href="/ask"
-          className="shrink-0 rounded-full bg-[#102e25] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#285b47]"
+          className="shrink-0 rounded-full bg-(--ink) px-4 py-2.5 text-xs font-semibold text-white hover:bg-(--ink)"
         >
           + Ask question
         </Link>
@@ -311,17 +311,17 @@ export default function QuestionFeed({
 
       {/* Quick composer */}
 
-      <div className="rounded-2xl border border-[#dce4d8] bg-white p-4">
+      <div className="rounded-xl border border-(--border) bg-(--surface) p-4">
 
         <div className="flex items-center gap-3">
 
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#102e25] text-sm font-bold text-[#d6f77b]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-(--ink) text-sm font-bold text-(--gold)">
             C.
           </div>
 
           <Link
             href="/ask"
-            className="min-w-0 flex-1 rounded-full border border-[#e1e6df] bg-[#f7f8f4] px-4 py-3 text-sm text-gray-500 transition-colors hover:border-green-700 hover:bg-white"
+            className="min-w-0 flex-1 rounded-full border border-[#e1e6df] bg-(--subtle) px-4 py-3 text-sm text-gray-500 transition-colors hover:border-green-700 hover:bg-(--surface)"
           >
             What do you need help with?
           </Link>
@@ -346,8 +346,8 @@ export default function QuestionFeed({
             onClick={() => setTab(item.value)}
             className={`shrink-0 rounded-full px-4 py-2.5 text-xs font-semibold transition-colors ${
               tab === item.value
-                ? "bg-[#102e25] text-white"
-                : "bg-[#edf1e9] text-[#64756a] hover:bg-[#dce7d6]"
+                ? "bg-(--ink) text-white"
+                : "bg-[#edf1e9] text-(--muted) hover:bg-[#dce7d6]"
             }`}
           >
             {item.label}
@@ -365,7 +365,7 @@ export default function QuestionFeed({
 
       {/* Search */}
 
-      <div className="mt-3 flex items-center gap-2 rounded-full border border-[#dce4d8] bg-white px-4 py-3 focus-within:border-green-700">
+      <div className="mt-3 flex items-center gap-2 rounded-full border border-(--border) bg-(--surface) px-4 py-3 focus-within:border-green-700">
 
         <svg
           width="17"
@@ -410,7 +410,7 @@ export default function QuestionFeed({
           aria-label="Sort discussions"
           value={sort}
           onChange={(e) => setSort(e.target.value)}
-          className="rounded-full border border-[#dce4d8] bg-white px-3 py-2 text-xs font-medium outline-none"
+          className="rounded-full border border-(--border) bg-(--surface) px-3 py-2 text-xs font-medium outline-none"
         >
           <option value="latest">Latest</option>
           <option value="popular">Popular</option>
@@ -422,7 +422,7 @@ export default function QuestionFeed({
           aria-label="Filter by platform"
           value={platformFilter}
           onChange={(e) => setPlatformFilter(e.target.value)}
-          className="rounded-full border border-[#dce4d8] bg-white px-3 py-2 text-xs font-medium outline-none"
+          className="rounded-full border border-(--border) bg-(--surface) px-3 py-2 text-xs font-medium outline-none"
         >
           <option value="all">All platforms</option>
 
@@ -437,7 +437,7 @@ export default function QuestionFeed({
           type="button"
           disabled={loading}
           onClick={refreshFeed}
-          className="ml-auto rounded-full px-3 py-2 text-xs font-medium text-gray-500 hover:bg-[#edf3e8] disabled:opacity-40"
+          className="ml-auto rounded-full px-3 py-2 text-xs font-medium text-gray-500 hover:bg-(--subtle) disabled:opacity-40"
         >
           ↻ Refresh
         </button>
@@ -447,13 +447,13 @@ export default function QuestionFeed({
       {/* Personalized feed */}
 
       {tab === "like" && (
-        <div className="mt-4 rounded-xl bg-[#edf3e8] p-4">
+        <div className="mt-4 rounded-xl bg-(--subtle) p-4">
 
           <p className="text-sm font-semibold">
             Sellers like you
           </p>
 
-          <p className="mt-1 text-xs text-[#64756a]">
+          <p className="mt-1 text-xs text-(--muted)">
             Discussions matching your platform or business category.
           </p>
 
@@ -471,7 +471,7 @@ export default function QuestionFeed({
           {[1, 2, 3].map((item) => (
             <div
               key={item}
-              className="animate-pulse rounded-2xl border border-[#dce4d8] bg-white p-5"
+              className="animate-pulse rounded-xl border border-(--border) bg-(--surface) p-5"
             >
 
               <div className="flex items-center gap-3">
@@ -518,7 +518,7 @@ export default function QuestionFeed({
           <button
             type="button"
             onClick={refreshFeed}
-            className="mt-4 rounded-full bg-white px-4 py-2 text-xs font-semibold text-red-700"
+            className="mt-4 rounded-full bg-(--surface) px-4 py-2 text-xs font-semibold text-red-700"
           >
             Try again
           </button>
@@ -529,9 +529,9 @@ export default function QuestionFeed({
       {/* Empty state */}
 
       {!loading && !message && filtered.length === 0 && (
-        <div className="mt-5 rounded-2xl border border-[#dce4d8] bg-white px-6 py-14 text-center">
+        <div className="mt-5 rounded-xl border border-(--border) bg-(--surface) px-6 py-14 text-center">
 
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#edf3e8] text-xl">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-(--subtle) text-xl">
             {tab === "saved" ? "☆" : "?"}
           </div>
 
@@ -555,7 +555,7 @@ export default function QuestionFeed({
               setPlatformFilter("all");
               setSort("latest");
             }}
-            className="mt-5 rounded-full bg-[#102e25] px-5 py-2.5 text-xs font-semibold text-white"
+            className="mt-5 rounded-full bg-(--ink) px-5 py-2.5 text-xs font-semibold text-white"
           >
             Explore all posts
           </button>
@@ -586,14 +586,14 @@ export default function QuestionFeed({
             return (
               <article
                 key={q.id}
-                className="rounded-2xl border border-[#dce4d8] bg-white p-4 transition-colors hover:border-[#a7bba0] sm:p-5"
+                className="rounded-xl border border-(--border) bg-(--surface) p-4 transition-colors hover:border-[#a7bba0] sm:p-5"
               >
 
                 {/* Author */}
 
                 <div className="flex items-center gap-3">
 
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e7eee2] text-sm font-bold text-[#34785a]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e7eee2] text-sm font-bold text-(--accent)">
                     {name.charAt(0).toUpperCase()}
                   </div>
 
@@ -630,7 +630,7 @@ export default function QuestionFeed({
                     onClick={() => toggleSave(q.id)}
                     className={`rounded-full p-2 transition-colors ${
                       isSaved
-                        ? "bg-[#edf3e8] text-[#34785a]"
+                        ? "bg-(--subtle) text-(--accent)"
                         : "text-gray-400 hover:bg-gray-100"
                     }`}
                   >
@@ -658,7 +658,7 @@ export default function QuestionFeed({
                 <div className="mt-4 flex flex-wrap items-center gap-2">
 
                   {q.topic && (
-                    <span className="rounded-md bg-[#edf3e8] px-2.5 py-1 text-xs font-medium text-[#34785a]">
+                    <span className="rounded-md bg-(--subtle) px-2.5 py-1 text-xs font-medium text-(--accent)">
                       {q.topic}
                     </span>
                   )}
@@ -677,14 +677,14 @@ export default function QuestionFeed({
                   href={`/thread/${q.id}`}
                   className="mt-3 block"
                 >
-                  <h3 className="break-words text-lg font-bold leading-snug tracking-tight hover:text-[#34785a] sm:text-xl">
+                  <h3 className="break-words text-lg font-bold leading-snug tracking-tight hover:text-(--accent) sm:text-xl">
                     {q.title}
                   </h3>
                 </Link>
 
                 {/* Question description */}
 
-                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-[#52665b]">
+                <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-(--muted)">
                   {isExpanded || description.length <= 200
                     ? description
                     : `${description.slice(0, 200)}...`}
@@ -695,7 +695,7 @@ export default function QuestionFeed({
                     type="button"
                     aria-expanded={isExpanded}
                     onClick={() => toggleExpanded(q.id)}
-                    className="mt-2 text-xs font-semibold text-[#34785a] hover:underline"
+                    className="mt-2 text-xs font-semibold text-(--accent) hover:underline"
                   >
                     {isExpanded ? "Show less" : "Read more"}
                   </button>
@@ -703,11 +703,11 @@ export default function QuestionFeed({
 
                 {/* Social actions */}
 
-                <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-[#edf0eb] pt-3">
+                <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-(--border) pt-3">
 
                   <Link
                     href={`/thread/${q.id}`}
-                    className="rounded-full bg-[#edf3e8] px-3 py-2 text-xs font-semibold hover:bg-[#dce7d6]"
+                    className="rounded-full bg-(--subtle) px-3 py-2 text-xs font-semibold hover:bg-[#dce7d6]"
                   >
                     ↑ {q.me_too_count || 0} Me too
                   </Link>
@@ -730,7 +730,7 @@ export default function QuestionFeed({
 
                   <Link
                     href={`/thread/${q.id}`}
-                    className="ml-auto rounded-full border border-[#dce4d8] px-4 py-2 text-xs font-semibold transition-colors hover:border-[#102e25] hover:bg-[#102e25] hover:text-white"
+                    className="ml-auto rounded-full border border-(--border) px-4 py-2 text-xs font-semibold transition-colors hover:border-[#102e25] hover:bg-(--ink) hover:text-white"
                   >
                     {q.status === "open" ? "Answer" : "View"} →
                   </Link>
@@ -755,7 +755,7 @@ export default function QuestionFeed({
 
           <Link
             href="/ask"
-            className="mt-3 inline-block text-xs font-semibold text-[#34785a] hover:underline"
+            className="mt-3 inline-block text-xs font-semibold text-(--accent) hover:underline"
           >
             Start a new discussion →
           </Link>
@@ -768,7 +768,7 @@ export default function QuestionFeed({
       {notice && (
         <div
           role="status"
-          className="fixed bottom-6 left-1/2 z-50 flex max-w-[90vw] -translate-x-1/2 items-center gap-4 rounded-xl bg-[#102e25] px-5 py-3 text-sm text-white shadow-lg"
+          className="fixed bottom-6 left-1/2 z-50 flex max-w-[90vw] -translate-x-1/2 items-center gap-4 rounded-xl bg-(--ink) px-5 py-3 text-sm text-white"
         >
 
           <span>{notice}</span>

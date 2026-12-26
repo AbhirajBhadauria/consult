@@ -1,3 +1,4 @@
+import VoiceDictation from "@/components/VoiceDictation";
 import { useEffect, useState, useRef } from "react";
 import Link from "@/lib/routing";
 import { useParams } from "@/lib/routing";
@@ -808,6 +809,23 @@ async function postAnswer() {
                           }}
                           className="w-full resize-y rounded-xl border border-(--border) bg-(--subtle) p-3 text-sm leading-6 outline-none focus:border-(--accent)"
                         />
+
+
+<VoiceDictation
+  disabled={busy}
+  onTranscript={(text) => {
+    setAnswer((previous) =>
+      [previous, text]
+        .filter(Boolean)
+        .join("\n")
+        .slice(0, 5000)
+    );
+    setReviewed(false);
+    setMessage("");
+  }}
+/>
+
+
 
                         <div className="flex justify-between text-[10px] text-gray-400">
                           <span>Minimum 3 characters</span>

@@ -1,0 +1,118 @@
+
+/* Library dark theme — layout remains unchanged */
+
+[data-theme="dark"] .consult-library {
+    background-color: #101110;
+    color: #f1f3ef;
+}
+
+[data-theme="dark"] .consult-library [class~="bg-white"] {
+    background-color: #191b19;
+}
+
+[data-theme="dark"] .consult-library [class~="bg-white/95"] {
+    background-color: rgba(16, 17, 16, 0.95);
+}
+
+[data-theme="dark"] .consult-library [class~="bg-[#f7f8f4]"] {
+    background-color: #101110;
+}
+
+[data-theme="dark"] .consult-library :is(
+    [class~="border-[#dce4d8]"],
+    [class~="border-[#edf0eb]"],
+    [class~="border-gray-100"]
+) {
+    border-color: #30332f;
+}
+
+[data-theme="dark"] .consult-library [class~="text-[#102e25]"] {
+    color: #f1f3ef;
+}
+
+[data-theme="dark"] .consult-library :is(
+    [class~="text-[#64756a]"],
+    [class~="text-[#47594d]"],
+    [class~="text-[#879389]"],
+    [class~="text-gray-500"]
+) {
+    color: #a0a49f;
+}
+
+[data-theme="dark"] .consult-library :is(
+    [class~="text-[#34785a]"],
+    [class~="text-[#80a94a]"],
+    [class~="text-green-700"]
+) {
+    color: #b9f36e;
+}
+
+[data-theme="dark"] .consult-library [class~="text-amber-700"] {
+    color: #fbbf24;
+}
+
+[data-theme="dark"] .consult-library :is(
+    [class~="bg-[#edf3e8]"],
+    [class~="bg-[#e6eddf]"],
+    [class~="bg-[#f3f7ef]"]
+) {
+    background-color: #242c20;
+}
+
+[data-theme="dark"] .consult-library :is(
+    [class~="bg-gray-100"],
+    [class~="bg-gray-200"]
+) {
+    background-color: #292d28;
+}
+
+[data-theme="dark"] .consult-library :is(
+    [class~="hover:bg-[#edf3e8]"],
+    [class~="hover:bg-[#f7f8f4]"]
+):hover {
+    background-color: #242c20;
+}
+
+[data-theme="dark"] .consult-library :is(
+    [class~="hover:text-[#102e25]"],
+    [class~="hover:text-[#34785a]"]
+):hover {
+    color: #b9f36e;
+}
+
+[data-theme="dark"] .consult-library .group:hover
+[class~="group-hover:text-[#34785a]"] {
+    color: #b9f36e;
+}
+
+[data-theme="dark"] .consult-library [class~="bg-[#d6f77b]"] {
+    color: #102e25;
+}
+
+[data-theme="dark"] .consult-library
+[class~="hover:bg-[#d6f77b]"]:hover {
+    color: #102e25;
+}
+
+[data-theme="dark"] .consult-library [class~="bg-red-50"] {
+    background-color: #2e1c1c;
+}
+
+[data-theme="dark"] .consult-library [class~="border-red-200"] {
+    border-color: #633636;
+}
+
+[data-theme="dark"] .consult-library [class~="text-red-700"] {
+    color: #fca5a5;
+}
+
+[data-theme="dark"] .consult-library aside {
+    background-color: transparent;
+    border-right: none;
+}
+
+[data-theme="dark"] .consult-library select {
+    background-color: #191b19;
+    color: #f1f3ef;
+    border-color: #30332f;
+}

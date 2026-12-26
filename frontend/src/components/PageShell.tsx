@@ -1,3 +1,4 @@
+import NotificationBell from "@/components/NotificationBell";
 import Link from "@/lib/routing";
 import { usePathname } from "@/lib/routing";
 import { useState } from "react";
@@ -431,9 +432,13 @@ export default function PageShell({
 
             </div>
 
-            {/* Right navigation */}
+{/* Right navigation */}
 
-            <div className="flex items-center gap-3">
+<div className="flex items-center gap-3">
+
+  <NotificationBell />
+
+
 
               {/* Theme toggle */}
 

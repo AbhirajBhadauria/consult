@@ -224,7 +224,7 @@ export default function AIQuestion({
 
       {/* AI QUESTION INPUT */}
 
-      <div className="rounded-2xl border border-[#e8dfc5] bg-[#fffcf3] p-4 sm:p-5">
+      <div className="rounded-xl border border-[#e8dfc5] bg-[#fffcf3] p-4 sm:p-5">
 
         {/* HEADER */}
 
@@ -238,7 +238,7 @@ export default function AIQuestion({
 
           <div className="flex-1">
 
-            <h2 className="text-lg font-bold text-[#183c35]">
+            <h2 className="text-lg font-bold text-(--foreground)">
               Ask with AI
             </h2>
 
@@ -254,7 +254,7 @@ export default function AIQuestion({
               aria-label="Clear question"
               title="Clear question"
               onClick={clearQuestion}
-              className="rounded-full p-2 text-gray-400 transition hover:bg-[#f5e8c5] hover:text-[#183c35]"
+              className="rounded-full p-2 text-gray-400 transition hover:bg-[#f5e8c5] hover:text-(--foreground)"
             >
               <X size={18} />
             </button>
@@ -273,7 +273,7 @@ export default function AIQuestion({
             updateQuestion(e.target.value)
           }
           placeholder="Describe your problem in English, Hindi or Hinglish..."
-          className="mt-3 w-full resize-y rounded-xl border border-[#e8dfc5] bg-white p-3 text-sm leading-6 text-[#183c35] outline-none transition placeholder:text-gray-400 focus:border-[#bfa15a] focus:ring-2 focus:ring-[#f5e8c5] disabled:opacity-60"
+          className="mt-3 w-full resize-y rounded-xl border border-[#e8dfc5] bg-(--surface) p-3 text-sm leading-6 text-(--foreground) outline-none transition placeholder:text-gray-400 focus:border-[#bfa15a] focus:ring-2 focus:ring-[#f5e8c5] disabled:opacity-60"
         />
 
         {/* FREE BROWSER VOICE INPUT */}
@@ -324,7 +324,7 @@ export default function AIQuestion({
 
           <ShieldCheck
             size={16}
-            className="mt-0.5 shrink-0 text-[#34785a]"
+            className="mt-0.5 shrink-0 text-(--accent)"
           />
 
           <p className="text-[11px] leading-5 text-gray-500">
@@ -346,7 +346,7 @@ export default function AIQuestion({
           onClick={() =>
             void improveQuestion()
           }
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#183c35] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#285b47] disabled:cursor-not-allowed disabled:opacity-40"
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-(--ink) px-4 py-3 text-sm font-semibold text-white transition hover:bg-(--ink) disabled:cursor-not-allowed disabled:opacity-40"
         >
 
           {loading ? (
@@ -393,7 +393,7 @@ export default function AIQuestion({
       ========================= */}
 
       {result && (
-        <div className="space-y-4 rounded-2xl border border-[#dce4d8] bg-white p-4 sm:p-5">
+        <div className="space-y-4 rounded-xl border border-(--border) bg-(--surface) p-4 sm:p-5">
 
           {/* RESULT HEADER */}
 
@@ -403,10 +403,10 @@ export default function AIQuestion({
 
               <CheckCircle2
                 size={18}
-                className="text-[#34785a]"
+                className="text-(--accent)"
               />
 
-              <span className="text-sm font-semibold text-[#34785a]">
+              <span className="text-sm font-semibold text-(--accent)">
                 AI improvement ready
               </span>
 
@@ -426,7 +426,7 @@ export default function AIQuestion({
               Suggested title
             </p>
 
-            <h3 className="mt-1.5 break-words text-lg font-bold leading-snug text-[#183c35]">
+            <h3 className="mt-1.5 break-words text-lg font-bold leading-snug text-(--foreground)">
               {result.title}
             </h3>
 
@@ -450,11 +450,11 @@ export default function AIQuestion({
 
           <div className="flex flex-wrap gap-2">
 
-            <span className="rounded-full bg-[#edf3e8] px-3 py-1.5 text-xs font-medium text-[#34785a]">
+            <span className="rounded-full bg-(--subtle) px-3 py-1.5 text-xs font-medium text-(--accent)">
               {result.platform}
             </span>
 
-            <span className="rounded-full bg-[#edf3e8] px-3 py-1.5 text-xs font-medium text-[#34785a]">
+            <span className="rounded-full bg-(--subtle) px-3 py-1.5 text-xs font-medium text-(--accent)">
               {result.topic}
             </span>
 
@@ -494,7 +494,7 @@ export default function AIQuestion({
 
                     <label
                       htmlFor={`clarification-${index}`}
-                      className="block text-xs font-semibold leading-5 text-[#183c35]"
+                      className="block text-xs font-semibold leading-5 text-(--foreground)"
                     >
                       {index + 1}. {item}
                     </label>
@@ -516,7 +516,7 @@ export default function AIQuestion({
                         )
                       }
                       placeholder="Your answer (optional)"
-                      className="w-full resize-y rounded-lg border border-[#e8dfc5] bg-white p-2.5 text-xs leading-5 text-[#183c35] outline-none focus:border-[#bfa15a]"
+                      className="w-full resize-y rounded-lg border border-[#e8dfc5] bg-(--surface) p-2.5 text-xs leading-5 text-(--foreground) outline-none focus:border-[#bfa15a]"
                     />
 
                   </div>
@@ -534,7 +534,7 @@ export default function AIQuestion({
                 onClick={
                   improveWithClarifications
                 }
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#e8dfc5] bg-white px-3 py-2.5 text-xs font-semibold text-[#9b7828] transition hover:bg-[#f5e8c5] disabled:opacity-40"
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#e8dfc5] bg-(--surface) px-3 py-2.5 text-xs font-semibold text-[#9b7828] transition hover:bg-[#f5e8c5] disabled:opacity-40"
               >
 
                 <Sparkles size={15} />
@@ -552,7 +552,7 @@ export default function AIQuestion({
 
             <ShieldCheck
               size={15}
-              className="mt-0.5 shrink-0 text-[#34785a]"
+              className="mt-0.5 shrink-0 text-(--accent)"
             />
 
             Review the generated question before
@@ -571,7 +571,7 @@ export default function AIQuestion({
               onClick={() =>
                 void improveQuestion()
               }
-              className="flex items-center justify-center gap-2 rounded-xl border border-[#dce4d8] px-4 py-3 text-xs font-semibold text-[#183c35] transition hover:bg-[#edf3e8] disabled:opacity-40"
+              className="flex items-center justify-center gap-2 rounded-xl border border-(--border) px-4 py-3 text-xs font-semibold text-(--foreground) transition hover:bg-(--subtle) disabled:opacity-40"
             >
 
               <RotateCcw size={15} />
@@ -586,8 +586,8 @@ export default function AIQuestion({
               onClick={applyQuestion}
               className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-semibold text-white transition ${
                 applied
-                  ? "bg-[#34785a]"
-                  : "bg-[#183c35] hover:bg-[#285b47]"
+                  ? "bg-(--accent)"
+                  : "bg-(--ink) hover:bg-(--ink)"
               }`}
             >
 

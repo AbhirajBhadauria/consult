@@ -48,10 +48,10 @@ type ReportCounts = {
 };
 
 const card =
-  "rounded-xl border border-[#dce4d8] bg-white p-4";
+  "rounded-xl border border-(--border) bg-(--surface) p-4";
 
 const navClass =
-  "flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-gray-600 transition hover:bg-[#edf3e8] hover:text-[#183c35]";
+  "flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-gray-600 transition hover:bg-(--subtle) hover:text-(--foreground)";
 
 function getMessage(error: unknown) {
   if (
@@ -210,11 +210,11 @@ export default function AdminPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#f5f7f3] text-[#183c35]">
+    <div className="min-h-screen bg-(--subtle) text-(--foreground)">
 
       {/* HEADER */}
 
-      <header className="sticky top-0 z-30 border-b border-[#dce4d8] bg-white">
+      <header className="sticky top-0 z-30 border-b border-(--border) bg-(--surface)">
 
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-4">
 
@@ -237,21 +237,20 @@ export default function AdminPage() {
 
             <Link
               href="/admin"
-              className="text-3xl font-black tracking-tight"
+              className="text-3xl font-semibold tracking-tight"
             >
               consult
-              <span className="text-[#80a94a]">.</span>
+              <span className="text-(--accent)">.</span>
             </Link>
 
           </div>
 
           <div className="flex items-center gap-3">
 
-            <Link href="/admin/tools" className="rounded-lg border px-3 py-2 text-sm font-semibold">Verification & moderation tools</Link>
             <Link
               href="/admin/reports"
               aria-label="Reported content"
-              className="relative rounded-lg border border-[#dce4d8] p-2"
+              className="relative rounded-lg border border-(--border) p-2"
             >
               <Flag size={18} />
 
@@ -265,7 +264,7 @@ export default function AdminPage() {
 
             </Link>
 
-            <div className="flex items-center gap-2 rounded-full bg-[#edf3e8] px-3 py-2 text-xs font-semibold text-[#34785a]">
+            <div className="flex items-center gap-2 rounded-full bg-(--subtle) px-3 py-2 text-xs font-semibold text-(--accent)">
 
               <ShieldCheck size={16} />
 
@@ -299,7 +298,7 @@ export default function AdminPage() {
 
             <Link
               href="/admin"
-              className="flex items-center gap-3 rounded-lg bg-[#183c35] px-3 py-3 text-sm text-white"
+              className="flex items-center gap-3 rounded-lg bg-(--ink) px-3 py-3 text-sm text-white"
             >
               <LayoutDashboard size={17} />
               Overview
@@ -353,11 +352,11 @@ export default function AdminPage() {
 
           </nav>
 
-          <div className="rounded-xl bg-[#183c35] p-4 text-white">
+          <div className="rounded-xl bg-(--ink) p-4 text-white">
 
             <ShieldCheck
               size={26}
-              className="text-[#d6f77b]"
+              className="text-(--gold)"
             />
 
             <h2 className="mt-3 text-sm font-bold">
@@ -381,7 +380,7 @@ export default function AdminPage() {
 
             <div>
 
-              <p className="text-xs text-[#34785a]">
+              <p className="text-xs text-(--accent)">
                 Administration / Overview
               </p>
 
@@ -401,7 +400,7 @@ export default function AdminPage() {
               onClick={() =>
                 setRefresh((previous) => previous + 1)
               }
-              className="flex items-center gap-2 rounded-lg border border-[#dce4d8] bg-white px-3 py-2.5 text-xs font-semibold disabled:opacity-50"
+              className="flex items-center gap-2 rounded-lg border border-(--border) bg-(--surface) px-3 py-2.5 text-xs font-semibold disabled:opacity-50"
             >
 
               <RefreshCw
@@ -422,7 +421,7 @@ export default function AdminPage() {
 
               <RefreshCw
                 size={24}
-                className="mx-auto animate-spin text-[#34785a]"
+                className="mx-auto animate-spin text-(--accent)"
               />
 
               <p className="mt-3 text-sm text-gray-500">
@@ -486,7 +485,7 @@ export default function AdminPage() {
 
                   <Link
                     href="/admin/reports"
-                    className="rounded-lg bg-[#183c35] px-4 py-2.5 text-xs font-semibold text-white"
+                    className="rounded-lg bg-(--ink) px-4 py-2.5 text-xs font-semibold text-white"
                   >
                     Review reports
                   </Link>
@@ -510,13 +509,13 @@ export default function AdminPage() {
 
                 <Link
                   href="/admin/users"
-                  className={`${card} transition hover:border-[#80a94a]`}
+                  className={`${card} transition hover:border-(--accent)`}
                 >
 
                   <div className="flex items-center justify-between">
                     <Users
                       size={25}
-                      className="text-[#34785a]"
+                      className="text-(--accent)"
                     />
                     <ArrowUpRight
                       size={17}
@@ -536,13 +535,13 @@ export default function AdminPage() {
 
                 <Link
                   href="/admin/moderation"
-                  className={`${card} transition hover:border-[#80a94a]`}
+                  className={`${card} transition hover:border-(--accent)`}
                 >
 
                   <div className="flex items-center justify-between">
                     <ShieldCheck
                       size={25}
-                      className="text-[#34785a]"
+                      className="text-(--accent)"
                     />
                     <ArrowUpRight
                       size={17}
@@ -562,13 +561,13 @@ export default function AdminPage() {
 
                 <Link
                   href="/admin/reports"
-                  className={`${card} transition hover:border-[#80a94a]`}
+                  className={`${card} transition hover:border-(--accent)`}
                 >
 
                   <div className="flex items-center justify-between">
                     <Flag
                       size={25}
-                      className="text-[#34785a]"
+                      className="text-(--accent)"
                     />
                     <ArrowUpRight
                       size={17}
@@ -585,7 +584,7 @@ export default function AdminPage() {
                   </p>
 
                   {reports && (
-                    <p className="mt-3 text-xs font-semibold text-[#34785a]">
+                    <p className="mt-3 text-xs font-semibold text-(--accent)">
                       {pendingReports} pending reports
                     </p>
                   )}
@@ -605,7 +604,7 @@ export default function AdminPage() {
                 <div className={card}>
                   <Users
                     size={22}
-                    className="text-[#34785a]"
+                    className="text-(--accent)"
                   />
                   <p className="mt-3 text-xs text-gray-500">
                     Total Sellers
@@ -670,7 +669,7 @@ export default function AdminPage() {
                 <div className={card}>
                   <ThumbsUp
                     size={22}
-                    className="text-[#34785a]"
+                    className="text-(--accent)"
                   />
                   <p className="mt-3 text-xs text-gray-500">
                     Helpful Votes
@@ -694,7 +693,7 @@ export default function AdminPage() {
 
                   <div className="mt-4 grid grid-cols-2 gap-3">
 
-                    <div className="rounded-lg bg-[#f5f7f3] p-3">
+                    <div className="rounded-lg bg-(--subtle) p-3">
 
                       <p className="text-xs text-gray-500">
                         New sellers
@@ -706,7 +705,7 @@ export default function AdminPage() {
 
                     </div>
 
-                    <div className="rounded-lg bg-[#f5f7f3] p-3">
+                    <div className="rounded-lg bg-(--subtle) p-3">
 
                       <p className="text-xs text-gray-500">
                         New questions
@@ -735,7 +734,7 @@ export default function AdminPage() {
                   <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100">
 
                     <div
-                      className="h-full rounded-full bg-[#34785a]"
+                      className="h-full rounded-full bg-(--accent)"
                       style={{
                         width: `${Math.min(
                           100,
@@ -767,7 +766,7 @@ export default function AdminPage() {
 
                     <Link
                       href="/admin/reports"
-                      className="text-xs font-semibold text-[#34785a]"
+                      className="text-xs font-semibold text-(--accent)"
                     >
                       View all
                     </Link>
@@ -818,7 +817,7 @@ export default function AdminPage() {
 
                 <div className="mt-4 flex flex-col gap-2 sm:flex-row">
 
-                  <div className="flex flex-1 items-center gap-2 rounded-lg border border-[#dce4d8] px-3">
+                  <div className="flex flex-1 items-center gap-2 rounded-lg border border-(--border) px-3">
 
                     <Search
                       size={17}
@@ -844,7 +843,7 @@ export default function AdminPage() {
                     onChange={(event) =>
                       setStatus(event.target.value)
                     }
-                    className="rounded-lg border border-[#dce4d8] bg-white px-3 py-2 text-xs"
+                    className="rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-xs"
                   >
                     <option value="all">All statuses</option>
                     <option value="open">Open</option>
@@ -857,7 +856,7 @@ export default function AdminPage() {
 
                   <table className="w-full min-w-[600px] text-left text-xs">
 
-                    <thead className="bg-[#f5f7f3] text-gray-500">
+                    <thead className="bg-(--subtle) text-gray-500">
 
                       <tr>
                         <th className="p-3">Question</th>
@@ -874,7 +873,7 @@ export default function AdminPage() {
                       {filteredQuestions.map((question) => (
                         <tr
                           key={question.id}
-                          className="border-b border-[#edf0eb]"
+                          className="border-b border-(--border)"
                         >
 
                           <td className="max-w-[300px] p-3">
@@ -923,7 +922,7 @@ export default function AdminPage() {
 
                             <Link
                               href={`/thread/${question.id}`}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#dce4d8] px-3 py-2 font-semibold text-[#34785a]"
+                              className="inline-flex items-center gap-1 rounded-lg border border-(--border) px-3 py-2 font-semibold text-(--accent)"
                             >
 
                               View

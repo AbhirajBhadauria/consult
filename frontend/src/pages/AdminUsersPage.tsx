@@ -28,10 +28,10 @@ type DashboardData = {
 // STYLES
 
 const cardClass =
-  "rounded-xl border border-[#dce4d8] bg-white";
+  "rounded-xl border border-(--border) bg-(--surface)";
 
 const buttonClass =
-  "rounded-lg border border-[#dce4d8] bg-white px-3 py-2 text-xs font-semibold transition hover:bg-[#edf3e8] disabled:opacity-50";
+  "rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-xs font-semibold transition hover:bg-(--subtle) disabled:opacity-50";
 
 const navigation = [
   { label: "Overview", href: "/admin", icon: "dashboard" },
@@ -382,11 +382,11 @@ export default function AdminPage() {
   // INTERFACE
 
   return (
-    <div className="min-h-screen bg-[#f7f8f4] text-[#102e25]">
+    <div className="min-h-screen bg-(--subtle) text-(--foreground)">
 
       {/* HEADER */}
 
-      <header className="sticky top-0 z-40 border-b border-[#29483c] bg-[#102e25] text-white">
+      <header className="sticky top-0 z-40 border-b border-[#29483c] bg-(--ink) text-white">
 
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
 
@@ -404,13 +404,13 @@ export default function AdminPage() {
 
             <Link
               href="/admin"
-              className="text-3xl font-black tracking-tighter"
+              className="text-3xl font-semibold tracking-tighter"
             >
               consult
-              <span className="text-[#d6f77b]">.</span>
+              <span className="text-(--gold)">.</span>
             </Link>
 
-            <span className="rounded-md bg-white/10 px-2 py-1 text-[10px] font-semibold text-[#d6f77b]">
+            <span className="rounded-md bg-white/10 px-2 py-1 text-[10px] font-semibold text-(--gold)">
               ADMIN
             </span>
 
@@ -441,7 +441,7 @@ export default function AdminPage() {
                 }
                 className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${
                   item.href === "/admin"
-                    ? "bg-white/10 text-[#d6f77b]"
+                    ? "bg-white/10 text-(--gold)"
                     : "text-white/80 hover:bg-white/10"
                 }`}
               >
@@ -461,7 +461,7 @@ export default function AdminPage() {
 
         {/* SIDEBAR */}
 
-        <aside className="sticky top-14 hidden h-[calc(100vh-56px)] flex-col border-r border-[#dce4d8] bg-white p-3 lg:flex">
+        <aside className="sticky top-14 hidden h-[calc(100vh-56px)] flex-col border-r border-(--border) bg-(--surface) p-3 lg:flex">
 
           <p className="px-3 pb-3 pt-3 text-[10px] font-bold uppercase tracking-widest text-gray-400">
             Workspace
@@ -478,8 +478,8 @@ export default function AdminPage() {
                 }
                 className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-medium ${
                   item.href === "/admin"
-                    ? "bg-[#e8efe4] font-semibold text-[#102e25]"
-                    : "text-gray-600 hover:bg-[#f7f8f4]"
+                    ? "bg-[#e8efe4] font-semibold text-(--foreground)"
+                    : "text-gray-600 hover:bg-(--subtle)"
                 }`}
               >
                 <Icon name={item.icon} size={17} />
@@ -489,7 +489,7 @@ export default function AdminPage() {
 
           </nav>
 
-          <div className="my-4 border-t border-[#edf0eb]" />
+          <div className="my-4 border-t border-(--border)" />
 
           <p className="px-3 pb-3 text-[10px] font-bold uppercase tracking-widest text-gray-400">
             Community
@@ -501,7 +501,7 @@ export default function AdminPage() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-medium text-gray-600 hover:bg-[#f7f8f4]"
+                className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-medium text-gray-600 hover:bg-(--subtle)"
               >
                 <Icon name={item.icon} size={17} />
                 {item.label}
@@ -510,11 +510,11 @@ export default function AdminPage() {
 
           </nav>
 
-          <div className="mt-auto border-t border-[#edf0eb] px-3 pt-4">
+          <div className="mt-auto border-t border-(--border) px-3 pt-4">
 
             <div className="flex items-center gap-2">
 
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#edf3e8] text-[#34785a]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-(--subtle) text-(--accent)">
                 <Icon name="shield" size={19} />
               </div>
 
@@ -583,7 +583,7 @@ export default function AdminPage() {
 
               <Link
                 href="/admin/users"
-                className="flex items-center gap-2 rounded-lg bg-[#102e25] px-3 py-2 text-xs font-semibold text-white hover:bg-[#285b47]"
+                className="flex items-center gap-2 rounded-lg bg-(--ink) px-3 py-2 text-xs font-semibold text-white hover:bg-(--ink)"
               >
                 <Icon name="users" size={15} />
                 Manage sellers
@@ -635,7 +635,7 @@ export default function AdminPage() {
                     {item.label}
                   </p>
 
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#edf3e8] text-[#34785a]">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-(--subtle) text-(--accent)">
                     <Icon name={item.icon} size={17} />
                   </div>
 
@@ -676,14 +676,14 @@ export default function AdminPage() {
                     <Icon
                       name="check"
                       size={18}
-                      className="text-[#34785a]"
+                      className="text-(--accent)"
                     />
 
                   </div>
 
                   <div className="mt-3 flex items-end gap-2">
 
-                    <p className="text-3xl font-bold tracking-tight text-[#34785a]">
+                    <p className="text-3xl font-bold tracking-tight text-(--accent)">
                       {resolutionRate.toFixed(1)}%
                     </p>
 
@@ -699,11 +699,11 @@ export default function AdminPage() {
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={resolutionRate}
-                    className="mt-3 h-2 overflow-hidden rounded-full bg-[#edf3e8]"
+                    className="mt-3 h-2 overflow-hidden rounded-full bg-(--subtle)"
                   >
 
                     <div
-                      className="h-full rounded-full bg-[#34785a] transition-all duration-500"
+                      className="h-full rounded-full bg-(--accent) transition-all duration-500"
                       style={{
                         width: `${resolutionRate}%`,
                       }}
@@ -735,7 +735,7 @@ export default function AdminPage() {
 
                       <Icon
                         name="trend"
-                        className="text-[#34785a]"
+                        className="text-(--accent)"
                       />
 
                       <h2 className="text-sm font-semibold">
@@ -762,7 +762,7 @@ export default function AdminPage() {
                         {formatNumber(dashboard.new_sellers)}
                       </p>
 
-                      <p className="mt-2 text-[11px] text-[#34785a]">
+                      <p className="mt-2 text-[11px] text-(--accent)">
                         New registrations
                       </p>
 
@@ -778,7 +778,7 @@ export default function AdminPage() {
                         {formatNumber(dashboard.new_questions)}
                       </p>
 
-                      <p className="mt-2 text-[11px] text-[#34785a]">
+                      <p className="mt-2 text-[11px] text-(--accent)">
                         Community posts
                       </p>
 
@@ -818,7 +818,7 @@ export default function AdminPage() {
 
                 <div className="flex flex-col gap-2 px-3 pb-3 sm:flex-row sm:px-4">
 
-                  <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[#dce4d8] bg-[#fafbf9] px-3 focus-within:border-[#34785a]">
+                  <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-(--border) bg-(--subtle) px-3 focus-within:border-(--accent)">
 
                     <Icon
                       name="search"
@@ -860,7 +860,7 @@ export default function AdminPage() {
                         setPlatform(event.target.value);
                         setShowAll(false);
                       }}
-                      className="min-w-0 rounded-lg border border-[#dce4d8] bg-white px-3 py-2 text-xs outline-none focus:border-[#34785a]"
+                      className="min-w-0 rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-xs outline-none focus:border-(--accent)"
                     >
 
                       <option value="all">
@@ -882,7 +882,7 @@ export default function AdminPage() {
                         setStatus(event.target.value);
                         setShowAll(false);
                       }}
-                      className="min-w-0 rounded-lg border border-[#dce4d8] bg-white px-3 py-2 text-xs outline-none focus:border-[#34785a]"
+                      className="min-w-0 rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-xs outline-none focus:border-(--accent)"
                     >
 
                       <option value="all">
@@ -905,7 +905,7 @@ export default function AdminPage() {
 
                 {/* LIST HEADER */}
 
-                <div className="hidden grid-cols-[minmax(0,1fr)_110px_100px_90px_25px] gap-3 border-y border-[#edf0eb] bg-[#f7f8f4] px-4 py-2.5 text-[10px] font-medium uppercase tracking-wide text-gray-500 md:grid">
+                <div className="hidden grid-cols-[minmax(0,1fr)_110px_100px_90px_25px] gap-3 border-y border-(--border) bg-(--subtle) px-4 py-2.5 text-[10px] font-medium uppercase tracking-wide text-gray-500 md:grid">
 
                   <span>Discussion</span>
                   <span>Platform</span>
@@ -917,25 +917,25 @@ export default function AdminPage() {
 
                 {/* DISCUSSION LIST */}
 
-                <div className="divide-y divide-[#edf0eb] border-t border-[#edf0eb] md:border-t-0">
+                <div className="divide-y divide-[#edf0eb] border-t border-(--border) md:border-t-0">
 
                   {visibleQuestions.map((question) => (
 
                     <Link
                       key={question.id}
                       href={`/thread/${question.id}`}
-                      className="group flex items-center gap-3 px-3 py-3 transition hover:bg-[#fafbf9] sm:px-4 md:grid md:grid-cols-[minmax(0,1fr)_110px_100px_90px_25px]"
+                      className="group flex items-center gap-3 px-3 py-3 transition hover:bg-(--subtle) sm:px-4 md:grid md:grid-cols-[minmax(0,1fr)_110px_100px_90px_25px]"
                     >
 
                       <div className="flex min-w-0 flex-1 items-center gap-3">
 
-                        <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#edf3e8] text-[#34785a] sm:flex">
+                        <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-(--subtle) text-(--accent) sm:flex">
                           <Icon name="message" size={17} />
                         </div>
 
                         <div className="min-w-0">
 
-                          <h3 className="line-clamp-2 break-words text-xs font-semibold leading-5 group-hover:text-[#34785a] sm:text-sm">
+                          <h3 className="line-clamp-2 break-words text-xs font-semibold leading-5 group-hover:text-(--accent) sm:text-sm">
                             {question.title}
                           </h3>
 
@@ -968,7 +968,7 @@ export default function AdminPage() {
                       <Icon
                         name="arrow"
                         size={16}
-                        className="shrink-0 text-gray-400 group-hover:text-[#34785a]"
+                        className="shrink-0 text-gray-400 group-hover:text-(--accent)"
                       />
 
                     </Link>
@@ -983,7 +983,7 @@ export default function AdminPage() {
 
                   <div className="px-4 py-10 text-center">
 
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#edf3e8] text-[#34785a]">
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-(--subtle) text-(--accent)">
                       <Icon name="message" size={23} />
                     </div>
 
@@ -1009,7 +1009,7 @@ export default function AdminPage() {
 
                 {/* LIST FOOTER */}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#edf0eb] px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-(--border) px-4 py-3">
 
                   <p className="text-[11px] text-gray-400">
                     Showing {visibleQuestions.length} of{" "}
@@ -1021,7 +1021,7 @@ export default function AdminPage() {
                     <button
                       type="button"
                       onClick={() => setShowAll(!showAll)}
-                      className="flex items-center gap-1.5 text-xs font-semibold text-[#34785a] hover:underline"
+                      className="flex items-center gap-1.5 text-xs font-semibold text-(--accent) hover:underline"
                     >
 
                       {showAll

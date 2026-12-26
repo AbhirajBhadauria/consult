@@ -1,25 +1,31 @@
-import { apiFetch } from "@/lib/api";
-
-import SimilarQuestions from "@/components/SimilarQuestions";
-import AudioRecorder from "@/components/AudioRecorder";
-
-
+import VoiceDictation from "@/components/VoiceDictation";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+
+import { apiFetch } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
+
 import { useRouter } from "@/lib/routing";
 import Link from "@/lib/routing";
 
-import { supabase } from "@/lib/supabase";
-import PageShell from "@/components/PageShell";
+import ThemeToggle from "@/components/ThemeToggle";
+import SimilarQuestions from "@/components/SimilarQuestions";
+import AudioRecorder from "../components/AudioRecorder";
+import QuestionMultiSelect from "../components/QuestionMultiSelect";
+import "./AskPage.css";
 
 const AI_ENDPOINT = "/api/ai/improve";
+const REVIEW_ENDPOINT = "/api/questions/review";
 
 const platforms = [
   "Meesho",
   "Amazon",
   "Flipkart",
   "Shopify",
-  "Other", "Myntra", "Instagram", "Own Website",
+  "Other",
+  "Myntra",
+  "Instagram",
+  "Own Website",
 ];
 
 const topics = [
@@ -34,7 +40,10 @@ const topics = [
 ];
 
 type Identity = "public" | "anonymous";
+
 type Mode = "write" | "preview" | "ai";
+
+type PrivacyMode = "open" | "masked" | "very_masked";
 
 type AIResult = {
   title: string;
@@ -44,8 +53,21 @@ type AIResult = {
   clarifications: string[];
 };
 
+type QuestionReview = {
+  review_id: string;
+  title: string;
+  description: string;
+  expires_at: string;
+  platforms: string[];
+  topics: string[];
+  warning?: string | null;
+  aiApplied?: boolean;
+};
+
 const selectClass =
-  "max-w-full rounded-lg border border-[#dce4d8] bg-white px-3 py-2 text-xs font-medium outline-none focus:border-[#34785a] disabled:opacity-50";
+  "max-w-full rounded-lg border border-(--border) bg-(--surface) px-3 py-2 text-xs font-medium outline-none focus:border-(--accent) disabled:opacity-50";
+
+// Remove common private information
 
 function maskPrivateInfo(value: string): string {
   return value
@@ -59,6 +81,17 @@ function maskPrivateInfo(value: string): string {
     );
 }
 
+// Validate the server-approved selections in their original order.
+function sameSelections(actual: unknown, expected: string[]): actual is string[] {
+  return (
+    Array.isArray(actual) &&
+    actual.length === expected.length &&
+    actual.every((item, index) => item === expected[index])
+  );
+}
+
+// Main component
+
 export default function AskPage() {
   const router = useRouter();
 
@@ -66,8 +99,14 @@ export default function AskPage() {
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [platform, setPlatform] = useState("");
-  const [topic, setTopic] = useState("");
+  const [selectedPlatforms, setSelectedPlatforms] =
+    useState<string[]>([]);
+  const [selectedTopics, setSelectedTopics] =
+    useState<string[]>([]);
+
+  // Primary values for legacy consumers.
+  const platform = selectedPlatforms[0] || "";
+  const topic = selectedTopics[0] || "";
 
   // User profile
 
@@ -84,12 +123,26 @@ export default function AskPage() {
 
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [reviewed, setReviewed] = useState(false);
-  const [privacy,setPrivacy]=useState<"open"|"masked"|"very_masked">("masked");
-  const [review,setReview]=useState<{review_id:string;title:string;description:string;expires_at:string;warning?:string|null}|null>(null);
-  const [reviewLoading,setReviewLoading]=useState(false);
   const [message, setMessage] = useState("");
-  const [mode, setMode] = useState<Mode>("write");
+
+  const [mode, setMode] =
+    useState<Mode>("write");
+
+  // Privacy review states
+
+  const [reviewed, setReviewed] = useState(false);
+
+  const [privacy, setPrivacy] =
+    useState<PrivacyMode>("masked");
+
+  const [review, setReview] =
+    useState<QuestionReview | null>(null);
+
+  const [reviewLoading, setReviewLoading] =
+    useState(false);
+
+  const [reviewExpired, setReviewExpired] =
+    useState(false);
 
   // AI states
 
@@ -100,7 +153,8 @@ export default function AskPage() {
   const [suggestion, setSuggestion] =
     useState<AIResult | null>(null);
 
-  const busy = loading || aiLoading || reviewLoading;
+  const busy =
+    loading || aiLoading || reviewLoading;
 
   // Load seller profile
 
@@ -141,7 +195,9 @@ export default function AskPage() {
           return;
         }
 
-        setPublicName(data.public_name || "Seller");
+        setPublicName(
+          data.public_name || "Seller"
+        );
 
         setAnonymousName(
           data.anonymous_name || "Anonymous Seller"
@@ -153,10 +209,12 @@ export default function AskPage() {
             : "anonymous"
         );
 
-        setPlatform(
-          platforms.includes(data.platform || "")
-            ? data.platform || ""
-            : ""
+        setSelectedPlatforms((previous) =>
+          previous.length > 0
+            ? previous
+            : platforms.includes(data.platform || "")
+              ? [data.platform as string]
+              : []
         );
 
         setReady(true);
@@ -175,6 +233,34 @@ export default function AskPage() {
     };
   }, [router]);
 
+  // Track privacy review expiration
+
+  useEffect(() => {
+    if (!review) return;
+
+    const remaining =
+      new Date(review.expires_at).getTime() -
+      Date.now();
+
+    if (
+      !Number.isFinite(remaining) ||
+      remaining <= 0
+    ) {
+      setReviewExpired(true);
+      setReviewed(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setReviewExpired(true);
+      setReviewed(false);
+    }, remaining);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [review]);
+
   // Derived values
 
   const displayName =
@@ -186,21 +272,38 @@ export default function AskPage() {
     maskPrivateInfo(title) !== title ||
     maskPrivateInfo(description) !== description;
 
-  const canPost =
-    ready &&
-    !busy &&
-    mode !== "ai" &&
+  const validQuestion =
     title.trim().length >= 5 &&
     title.length <= 150 &&
     description.trim().length >= 10 &&
     description.length <= 5000 &&
-    platforms.includes(platform) &&
-    topics.includes(topic) &&
-    reviewed && !!review && new Date(review.expires_at).getTime()>Date.now();
+    selectedPlatforms.length > 0 &&
+    selectedTopics.length > 0 &&
+    selectedPlatforms.every((item) => platforms.includes(item)) &&
+    selectedTopics.every((item) => topics.includes(item));
+
+  const canGenerateReview =
+    ready &&
+    !busy &&
+    mode !== "ai" &&
+    validQuestion;
+
+  const canPost =
+    canGenerateReview &&
+    reviewed &&
+    !!review &&
+    sameSelections(review.platforms, selectedPlatforms) &&
+    sameSelections(review.topics, selectedTopics) &&
+    !reviewExpired &&
+    new Date(review.expires_at).getTime() >
+      Date.now();
+
+  // Reset privacy review when question changes
 
   function resetReview() {
     setReviewed(false);
     setReview(null);
+    setReviewExpired(false);
     setMessage("");
   }
 
@@ -233,14 +336,13 @@ export default function AskPage() {
     setMode(nextMode);
   }
 
-  // AI question improvement
+  // Improve question using Gemini
 
   async function improveQuestion() {
     if (!ready || busy) return;
 
-    const question = maskPrivateInfo(
-      aiQuestion.trim()
-    );
+    const question =
+      maskPrivateInfo(aiQuestion.trim());
 
     if (
       question.length < 10 ||
@@ -257,15 +359,20 @@ export default function AskPage() {
     setSuggestion(null);
 
     try {
-      const response = await apiFetch(AI_ENDPOINT, {
-        method: "POST",
+      const response = await apiFetch(
+        AI_ENDPOINT,
+        {
+          method: "POST",
 
-        headers: {
-          "Content-Type": "application/json",
-        },
+          headers: {
+            "Content-Type": "application/json",
+          },
 
-        body: JSON.stringify({ question }),
-      });
+          body: JSON.stringify({
+            question,
+          }),
+        }
+      );
 
       const data = await response
         .json()
@@ -326,17 +433,23 @@ export default function AskPage() {
     if (!suggestion || busy) return;
 
     setTitle(
-      maskPrivateInfo(suggestion.title).slice(0, 150)
+      maskPrivateInfo(suggestion.title)
+        .slice(0, 150)
     );
 
     setDescription(
-      maskPrivateInfo(
-        suggestion.description
-      ).slice(0, 5000)
+      maskPrivateInfo(suggestion.description)
+        .slice(0, 5000)
     );
 
-    setPlatform(suggestion.platform);
-    setTopic(suggestion.topic);
+    // Retain existing selections when accepting an AI suggestion.
+    setSelectedPlatforms((previous) =>
+      [...new Set([...previous, suggestion.platform])]
+    );
+    setSelectedTopics((previous) =>
+      [...new Set([...previous, suggestion.topic])]
+    );
+
     setSuggestion(null);
     setAiMessage("");
     setMode("write");
@@ -344,19 +457,111 @@ export default function AskPage() {
     resetReview();
   }
 
+  // Generate secure privacy review
+
   async function generateReview() {
-    if(busy||!ready)return;
-    setReviewed(false);setReview(null);setReviewLoading(true);setMessage("");
-    try{
-      const res=await apiFetch("/api/questions/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,description,platform,topic,identity,mode:privacy})});
-      const payload=await res.json();
-      if(!res.ok||!payload.review_id)throw Error(payload.error||"Unable to create review.");
-      setReview(payload);
-    }catch(e){setMessage(e instanceof Error?e.message:"Privacy review failed.");}
-    finally{setReviewLoading(false);}
+    if (!canGenerateReview) return;
+
+    setReviewed(false);
+    setReview(null);
+    setReviewExpired(false);
+    setReviewLoading(true);
+    setMessage("");
+
+    try {
+      const response = await apiFetch(
+        REVIEW_ENDPOINT,
+        {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json",
+          },
+
+          body: JSON.stringify({
+            title: title.trim(),
+            description: description.trim(),
+            platforms: selectedPlatforms,
+            topics: selectedTopics,
+            identity,
+            mode: privacy,
+          }),
+        }
+      );
+
+      const data = await response
+        .json()
+        .catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(
+          typeof data?.error === "string"
+            ? data.error
+            : "Unable to generate privacy preview."
+        );
+      }
+
+      if (
+        !data ||
+        typeof data.review_id !== "string" ||
+        typeof data.title !== "string" ||
+        typeof data.description !== "string" ||
+        typeof data.expires_at !== "string" ||
+        !Number.isFinite(
+          new Date(data.expires_at).getTime()
+        )
+      ) {
+        throw new Error(
+          "Invalid privacy review response."
+        );
+      }
+
+      if (
+        new Date(data.expires_at).getTime() <=
+        Date.now()
+      ) {
+        throw new Error(
+          "Privacy preview expired. Generate it again."
+        );
+      }
+
+      if (
+        !sameSelections(data.platforms, selectedPlatforms) ||
+        !sameSelections(data.topics, selectedTopics)
+      ) {
+        throw new Error(
+          "Question selections do not match the privacy review. Generate it again."
+        );
+      }
+
+      setReview({
+        review_id: data.review_id,
+        platforms: [...data.platforms],
+        topics: [...data.topics],
+        title: data.title,
+        description: data.description,
+        expires_at: data.expires_at,
+
+        warning:
+          typeof data.warning === "string"
+            ? data.warning
+            : null,
+
+        aiApplied: data.aiApplied === true,
+      });
+
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Privacy review failed."
+      );
+    } finally {
+      setReviewLoading(false);
+    }
   }
 
-  // Publish question
+  // Publish reviewed question
 
   async function postQuestion(
     event: FormEvent<HTMLFormElement>
@@ -365,10 +570,24 @@ export default function AskPage() {
 
     if (busy || !ready) return;
 
-    if (!canPost) {
+    if (!canPost || !review) {
       setMessage(
-        "Complete your question and privacy review."
+        "Complete your question and approve the privacy preview."
       );
+      return;
+    }
+
+    if (
+      new Date(review.expires_at).getTime() <=
+      Date.now()
+    ) {
+      setReviewExpired(true);
+      setReviewed(false);
+
+      setMessage(
+        "Privacy preview expired. Generate it again."
+      );
+
       return;
     }
 
@@ -376,17 +595,24 @@ export default function AskPage() {
     setMessage("");
 
     try {
-      const { data, error } = await supabase.rpc(
-        "publish_reviewed_question",
-        {p_review_id:review!.review_id,p_approved:true}
-      );
+      const { data, error } =
+        await supabase.rpc(
+          "publish_reviewed_question",
+          {
+            p_review_id: review.review_id,
+            p_approved: true,
+          }
+        );
 
       if (error) {
         setMessage(error.message);
         return;
       }
 
-      if (!data) {
+      if (
+        typeof data !== "string" ||
+        !data
+      ) {
         setMessage(
           "No question ID returned. Check your feed before retrying."
         );
@@ -405,33 +631,45 @@ export default function AskPage() {
   }
 
   return (
-    <PageShell title="Ask a Question">
+    <div className="ask-page">
 
-      <div className="mx-auto w-full max-w-3xl text-[#102e25]">
+      {/* Header */}
 
-        {/* Header */}
+      <header className="ask-header">
+        <div className="ask-header-inner">
+
+          <Link
+            href="/home"
+            className="ask-brand"
+          >
+            consult<span>.</span>
+          </Link>
+
+          <ThemeToggle />
+
+        </div>
+      </header>
+
+      <div className="mx-auto w-full max-w-3xl text-(--foreground)">
+
+        {/* Page heading */}
 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
 
           <div>
+
             <Link
               href="/home"
-              className="text-xs text-[#64756a] hover:text-[#102e25]"
+              className="text-xs text-(--muted) hover:text-(--foreground)"
             >
-              ← Community
+              ← Back to home
             </Link>
 
             <h1 className="mt-1 text-2xl font-bold tracking-tight">
-              Create a post
+              Ask a question
             </h1>
-          </div>
 
-          <Link
-            href="/library"
-            className="text-xs font-medium text-[#64756a] hover:underline"
-          >
-            Knowledge library
-          </Link>
+          </div>
 
         </div>
 
@@ -439,7 +677,7 @@ export default function AskPage() {
 
         {!ready ? (
 
-          <div className="rounded-xl border border-[#dce4d8] bg-white p-6 text-center">
+          <div className="rounded-xl border border-(--border) bg-(--surface) p-6 text-center">
 
             {message ? (
               <>
@@ -452,17 +690,19 @@ export default function AskPage() {
 
                 <button
                   type="button"
-                  onClick={() => window.location.reload()}
-                  className="mt-2 text-xs font-semibold text-[#34785a]"
+                  onClick={() =>
+                    window.location.reload()
+                  }
+                  className="mt-2 text-xs font-semibold text-(--accent)"
                 >
                   Try again
                 </button>
               </>
             ) : (
               <>
-                <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-[#dce4d8] border-t-[#34785a]" />
+                <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-(--border) border-t-[#34785a]" />
 
-                <p className="mt-2 text-xs text-[#64756a]">
+                <p className="mt-2 text-xs text-(--muted)">
                   Loading your profile...
                 </p>
               </>
@@ -474,14 +714,14 @@ export default function AskPage() {
 
           <form
             onSubmit={postQuestion}
-            className="overflow-hidden rounded-xl border border-[#dce4d8] bg-white shadow-sm"
+            className="overflow-hidden rounded-xl border border-(--border) bg-(--surface)"
           >
 
             {/* User identity */}
 
             <div className="flex flex-wrap items-center gap-2 px-4 py-3">
 
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#edf3e8] text-sm font-bold">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-(--subtle) text-sm font-bold">
 
                 {identity === "anonymous" ? (
                   <svg
@@ -510,7 +750,7 @@ export default function AskPage() {
                   {displayName}
                 </p>
 
-                <p className="text-[11px] text-[#64756a]">
+                <p className="text-[11px] text-(--muted)">
                   Consult community
                 </p>
 
@@ -520,6 +760,7 @@ export default function AskPage() {
                 aria-label="Posting identity"
                 value={identity}
                 disabled={busy}
+
                 onChange={(e) => {
                   setIdentity(
                     e.target.value === "public"
@@ -529,8 +770,10 @@ export default function AskPage() {
 
                   resetReview();
                 }}
+
                 className={selectClass}
               >
+
                 <option value="anonymous">
                   Anonymous
                 </option>
@@ -538,23 +781,25 @@ export default function AskPage() {
                 <option value="public">
                   Public name
                 </option>
+
               </select>
 
             </div>
 
-            {/* Compact editor tabs */}
+            {/* Editor tabs */}
 
-            <div className="flex items-center gap-1 border-b border-[#e5e9e2] px-4 pb-2">
+            <div className="flex items-center gap-1 border-b border-(--border) px-4 pb-2">
 
               <button
                 type="button"
                 disabled={busy}
                 aria-pressed={mode === "write"}
                 onClick={() => changeMode("write")}
+
                 className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
                   mode === "write"
-                    ? "bg-[#edf3e8] text-[#102e25]"
-                    : "text-[#64756a] hover:bg-[#f7f8f4]"
+                    ? "bg-(--subtle) text-(--foreground)"
+                    : "text-(--muted) hover:bg-(--subtle)"
                 }`}
               >
                 Write
@@ -565,10 +810,11 @@ export default function AskPage() {
                 disabled={busy}
                 aria-pressed={mode === "preview"}
                 onClick={() => changeMode("preview")}
+
                 className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
                   mode === "preview"
-                    ? "bg-[#edf3e8] text-[#102e25]"
-                    : "text-[#64756a] hover:bg-[#f7f8f4]"
+                    ? "bg-(--subtle) text-(--foreground)"
+                    : "text-(--muted) hover:bg-(--subtle)"
                 }`}
               >
                 Preview
@@ -579,10 +825,11 @@ export default function AskPage() {
                 disabled={busy}
                 aria-pressed={mode === "ai"}
                 onClick={() => changeMode("ai")}
+
                 className={`ml-auto rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                   mode === "ai"
-                    ? "bg-[#102e25] text-white"
-                    : "bg-[#d6f77b] text-[#102e25] hover:bg-[#c8ed60]"
+                    ? "bg-(--ink) text-white"
+                    : "bg-(--subtle) text-(--foreground) hover:bg-(--subtle)"
                 }`}
               >
                 ✦ Ask with AI
@@ -598,7 +845,7 @@ export default function AskPage() {
 
               {mode === "write" && (
 
-                <div className="overflow-hidden rounded-lg border border-[#dce4d8] focus-within:border-[#80a94a]">
+                <div className="overflow-hidden rounded-lg border border-(--border) focus-within:border-(--accent)">
 
                   <div className="px-3 pt-3">
 
@@ -607,23 +854,27 @@ export default function AskPage() {
                       required
                       minLength={5}
                       maxLength={150}
+
                       value={title}
                       disabled={busy}
+
                       onChange={(e) => {
                         setTitle(e.target.value);
                         resetReview();
                       }}
+
                       placeholder="What is your question?"
-                      className="w-full bg-transparent text-lg font-semibold tracking-tight outline-none placeholder:text-[#9ba69d]"
+
+                      className="w-full bg-transparent text-lg font-semibold tracking-tight outline-none placeholder:text-(--muted)"
                     />
 
-                    <p className="mt-1 text-right text-[10px] text-[#879389]">
+                    <p className="mt-1 text-right text-[10px] text-(--muted)">
                       {title.length}/150
                     </p>
 
                   </div>
 
-                  <div className="mx-3 my-2 border-t border-[#e5e9e2]" />
+                  <div className="mx-3 my-2 border-t border-(--border)" />
 
                   <textarea
                     aria-label="Question description"
@@ -631,31 +882,54 @@ export default function AskPage() {
                     minLength={10}
                     maxLength={5000}
                     rows={5}
+
                     value={description}
                     disabled={busy}
+
                     onChange={(e) => {
                       setDescription(e.target.value);
                       resetReview();
                     }}
+
                     placeholder="Explain your problem and add relevant details..."
-                    className="block w-full resize-y bg-transparent px-3 py-1 text-sm leading-6 outline-none placeholder:text-[#9ba69d]"
+
+                    className="block w-full resize-y bg-transparent px-3 py-1 text-sm leading-6 outline-none placeholder:text-(--muted)"
                   />
+
+
+<VoiceDictation
+  disabled={busy}
+  onTranscript={(text) => {
+    setDescription((previous) =>
+      [previous, text]
+        .filter(Boolean)
+        .join("\n")
+        .slice(0, 5000)
+    );
+    resetReview();
+  }}
+/>
+
+
 
                   {/* Writing tools */}
 
-                  <div className="flex flex-wrap items-center gap-2 border-t border-[#e5e9e2] bg-[#fafbf9] px-3 py-1.5">
+                  <div className="flex flex-wrap items-center gap-2 border-t border-(--border) bg-(--subtle) px-3 py-1.5">
 
                     <button
                       type="button"
                       disabled={busy}
+
                       onClick={() => {
                         setDescription((previous) =>
-                          (previous + "\n• ").slice(0, 5000)
+                          (previous + "\n• ")
+                            .slice(0, 5000)
                         );
 
                         resetReview();
                       }}
-                      className="rounded px-2 py-1 text-xs font-semibold text-[#64756a] hover:bg-[#edf3e8]"
+
+                      className="rounded px-2 py-1 text-xs font-semibold text-(--muted) hover:bg-(--subtle)"
                     >
                       • List
                     </button>
@@ -663,6 +937,7 @@ export default function AskPage() {
                     <button
                       type="button"
                       disabled={busy}
+
                       onClick={() => {
                         setDescription((previous) =>
                           (
@@ -673,12 +948,13 @@ export default function AskPage() {
 
                         resetReview();
                       }}
-                      className="rounded px-2 py-1 text-xs text-[#64756a] hover:bg-[#edf3e8]"
+
+                      className="rounded px-2 py-1 text-xs text-(--muted) hover:bg-(--subtle)"
                     >
                       + Context
                     </button>
 
-                    <span className="ml-auto text-[10px] text-[#879389]">
+                    <span className="ml-auto text-[10px] text-(--muted)">
                       {description.length}/5000
                     </span>
 
@@ -692,21 +968,21 @@ export default function AskPage() {
 
               {mode === "preview" && (
 
-                <div className="min-h-44 rounded-lg border border-[#dce4d8] p-3">
+                <div className="min-h-44 rounded-lg border border-(--border) p-3">
 
                   <div className="mb-2 flex flex-wrap gap-1.5">
 
-                    {platform && (
-                      <span className="rounded-full bg-[#edf3e8] px-2 py-1 text-[10px] font-medium">
-                        {platform}
+                    {selectedPlatforms.map((item) => (
+                      <span key={`platform-${item}`} className="rounded-full bg-(--subtle) px-2 py-1 text-[10px] font-medium">
+                        {item}
                       </span>
-                    )}
+                    ))}
 
-                    {topic && (
-                      <span className="rounded-full bg-[#f0f2ee] px-2 py-1 text-[10px] text-[#64756a]">
-                        {topic}
+                    {selectedTopics.map((item) => (
+                      <span key={`topic-${item}`} className="rounded-full bg-(--subtle) px-2 py-1 text-[10px] text-(--muted)">
+                        {item}
                       </span>
-                    )}
+                    ))}
 
                   </div>
 
@@ -714,12 +990,12 @@ export default function AskPage() {
                     {title || "Your question title"}
                   </h2>
 
-                  <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-[#52665b]">
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-(--muted)">
                     {description ||
                       "Your description appears here."}
                   </p>
 
-                  <p className="mt-3 border-t border-[#e5e9e2] pt-2 text-[10px] text-[#879389]">
+                  <p className="mt-3 border-t border-(--border) pt-2 text-[10px] text-(--muted)">
                     Preview · Not published yet
                   </p>
 
@@ -727,7 +1003,7 @@ export default function AskPage() {
 
               )}
 
-              {/* Integrated AI mode */}
+              {/* AI mode */}
 
               {mode === "ai" && (
 
@@ -739,7 +1015,7 @@ export default function AskPage() {
                       ✦ Consult AI
                     </h2>
 
-                    <span className="text-[10px] text-[#879389]">
+                    <span className="text-[10px] text-(--muted)">
                       English · Hindi · Hinglish
                     </span>
 
@@ -749,32 +1025,72 @@ export default function AskPage() {
                     aria-label="Question for AI"
                     rows={4}
                     maxLength={3000}
+
                     value={aiQuestion}
                     disabled={busy}
+
                     onChange={(e) => {
                       setAiQuestion(e.target.value);
                       setSuggestion(null);
                       setAiMessage("");
                     }}
+
                     placeholder="Describe your problem naturally. Avoid sharing private information..."
-                    className="block w-full resize-y rounded-lg border border-[#dce4d8] bg-[#f7f8f4] p-3 text-sm leading-6 outline-none focus:border-[#34785a]"
+
+                    className="block w-full resize-y rounded-lg border border-(--border) bg-(--subtle) p-3 text-sm leading-6 outline-none focus:border-(--accent)"
                   />
 
-                  <AudioRecorder disabled={busy} onTranscript={text=>{setAiQuestion(old=>(old+" "+text).trim().slice(0,3000));setSuggestion(null);}}/>
+
+<VoiceDictation
+  disabled={busy}
+  onTranscript={(text) => {
+    setAiQuestion((previous) =>
+      [previous, text]
+        .filter(Boolean)
+        .join(" ")
+        .slice(0, 3000)
+    );
+    setSuggestion(null);
+    setAiMessage("");
+  }}
+/>
+
+
+
+                  {/* Voice recording */}
+
+                  <AudioRecorder
+                    disabled={busy}
+
+                    onTranscript={(text: string) => {
+                      setAiQuestion((previous) =>
+                        (previous + " " + text)
+                          .trim()
+                          .slice(0, 3000)
+                      );
+
+                      setSuggestion(null);
+                      setAiMessage("");
+                    }}
+                  />
+
                   <div className="flex items-center justify-between gap-2">
 
-                    <span className="text-[10px] text-[#879389]">
+                    <span className="text-[10px] text-(--muted)">
                       {aiQuestion.length}/3000
                     </span>
 
                     <button
                       type="button"
+
                       disabled={
                         busy ||
                         aiQuestion.trim().length < 10
                       }
+
                       onClick={improveQuestion}
-                      className="flex items-center gap-2 rounded-full bg-[#102e25] px-4 py-2 text-xs font-semibold text-white hover:bg-[#285b47] disabled:cursor-not-allowed disabled:opacity-40"
+
+                      className="flex items-center gap-2 rounded-full bg-(--ink) px-4 py-2 text-xs font-semibold text-white hover:bg-(--ink) disabled:cursor-not-allowed disabled:opacity-40"
                     >
 
                       {aiLoading && (
@@ -790,31 +1106,33 @@ export default function AskPage() {
                   </div>
 
                   {aiMessage && (
+
                     <p
                       role="alert"
                       className="rounded-md bg-red-50 p-2 text-xs text-red-700"
                     >
                       {aiMessage}
                     </p>
+
                   )}
 
-                  {/* AI-generated question */}
+                  {/* AI-generated suggestion */}
 
                   {suggestion && (
 
-                    <div className="space-y-2 rounded-lg border border-[#dce4d8] bg-[#f7faf4] p-3">
+                    <div className="space-y-2 rounded-lg border border-(--border) bg-(--subtle) p-3">
 
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#34785a]">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-(--accent)">
                         AI suggestion
                       </p>
 
                       <div className="flex flex-wrap gap-1.5">
 
-                        <span className="rounded-full bg-[#e4eddf] px-2 py-1 text-[10px]">
+                        <span className="rounded-full bg-(--surface) px-2 py-1 text-[10px]">
                           {suggestion.platform}
                         </span>
 
-                        <span className="rounded-full bg-[#e4eddf] px-2 py-1 text-[10px]">
+                        <span className="rounded-full bg-(--surface) px-2 py-1 text-[10px]">
                           {suggestion.topic}
                         </span>
 
@@ -824,13 +1142,13 @@ export default function AskPage() {
                         {suggestion.title}
                       </h3>
 
-                      <p className="whitespace-pre-wrap break-words text-sm leading-6 text-[#52665b]">
+                      <p className="whitespace-pre-wrap break-words text-sm leading-6 text-(--muted)">
                         {suggestion.description}
                       </p>
 
                       {suggestion.clarifications.length > 0 && (
 
-                        <div className="border-t border-[#dce4d8] pt-2">
+                        <div className="border-t border-(--border) pt-2">
 
                           <p className="text-xs font-semibold">
                             Consider adding
@@ -838,12 +1156,14 @@ export default function AskPage() {
 
                           {suggestion.clarifications.map(
                             (item, index) => (
+
                               <p
                                 key={index}
-                                className="mt-1 break-words text-xs text-[#64756a]"
+                                className="mt-1 break-words text-xs text-(--muted)"
                               >
                                 • {item}
                               </p>
+
                             )
                           )}
 
@@ -856,8 +1176,12 @@ export default function AskPage() {
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => setSuggestion(null)}
-                          className="rounded-full px-3 py-2 text-xs text-[#64756a] hover:bg-[#edf3e8]"
+
+                          onClick={() =>
+                            setSuggestion(null)
+                          }
+
+                          className="rounded-full px-3 py-2 text-xs text-(--muted) hover:bg-(--subtle)"
                         >
                           Discard
                         </button>
@@ -866,7 +1190,8 @@ export default function AskPage() {
                           type="button"
                           disabled={busy}
                           onClick={applySuggestion}
-                          className="rounded-full bg-[#d6f77b] px-4 py-2 text-xs font-semibold hover:bg-[#c8ed60]"
+
+                          className="rounded-full bg-(--surface) px-4 py-2 text-xs font-semibold hover:bg-(--subtle)"
                         >
                           Use question →
                         </button>
@@ -885,53 +1210,29 @@ export default function AskPage() {
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
 
-                <select
-                  aria-label="Selling platform"
-                  required
-                  value={platform}
+                <QuestionMultiSelect
+                  label="Select platform"
+                  options={platforms}
+                  value={selectedPlatforms}
                   disabled={busy}
-                  onChange={(e) => {
-                    setPlatform(e.target.value);
+                  className={selectClass}
+                  onChange={(values) => {
+                    setSelectedPlatforms(values);
                     resetReview();
                   }}
-                  className={selectClass}
-                >
+                />
 
-                  <option value="">
-                    Select platform
-                  </option>
-
-                  {platforms.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-
-                </select>
-
-                <select
-                  aria-label="Question topic"
-                  required
-                  value={topic}
+                <QuestionMultiSelect
+                  label="Select topic"
+                  options={topics}
+                  value={selectedTopics}
                   disabled={busy}
-                  onChange={(e) => {
-                    setTopic(e.target.value);
+                  className={selectClass}
+                  onChange={(values) => {
+                    setSelectedTopics(values);
                     resetReview();
                   }}
-                  className={selectClass}
-                >
-
-                  <option value="">
-                    Select topic
-                  </option>
-
-                  {topics.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-
-                </select>
+                />
 
               </div>
 
@@ -952,6 +1253,7 @@ export default function AskPage() {
                     type="button"
                     disabled={busy}
                     onClick={removePrivateInfo}
+
                     className="text-xs font-semibold text-amber-900 underline"
                   >
                     Remove
@@ -961,20 +1263,189 @@ export default function AskPage() {
 
               )}
 
-              <SimilarQuestions title={title} description={description} platform={platform} topic={topic}/>
-              <section className="space-y-3 rounded-xl border border-[#dce4d8] p-3">
-                <label className="block text-sm font-semibold">Privacy level
-                  <select className="ml-2 rounded border p-2" value={privacy} disabled={busy} onChange={e=>{setPrivacy(e.target.value as typeof privacy);resetReview()}}>
-                    <option value="open">Open (remove identifiers)</option><option value="masked">Masked (recommended)</option><option value="very_masked">Very masked</option>
+              {/* Similar questions */}
+
+              <SimilarQuestions
+                title={title}
+                description={description}
+                platform={platform}
+                topic={topic}
+                platforms={selectedPlatforms}
+                topics={selectedTopics}
+              />
+
+              {/* Secure privacy review */}
+
+              <section className="space-y-3 rounded-lg border border-(--border) p-3">
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+
+                  <h3 className="text-sm font-semibold">
+                    Privacy protection
+                  </h3>
+
+                  <select
+                    aria-label="Privacy level"
+
+                    value={privacy}
+                    disabled={busy}
+
+                    onChange={(e) => {
+                      setPrivacy(
+                        e.target.value as PrivacyMode
+                      );
+
+                      resetReview();
+                    }}
+
+                    className={selectClass}
+                  >
+
+                    <option value="open">
+                      Open
+                    </option>
+
+                    <option value="masked">
+                      Masked (recommended)
+                    </option>
+
+                    <option value="very_masked">
+                      Very masked
+                    </option>
+
                   </select>
-                </label>
-                <button type="button" disabled={busy||title.trim().length<5||description.trim().length<10||!platform||!topic} onClick={()=>void generateReview()} className="rounded-lg bg-[#102e25] px-4 py-2 text-sm text-white disabled:opacity-40">{reviewLoading?"Preparing preview…":"Generate privacy preview"}</button>
-                {review&&<div className="space-y-2 rounded-lg bg-[#f7faf4] p-3">
-                  <h3 className="font-bold">Exact public preview</h3>
-                  {review.warning&&<p className="text-xs text-amber-800">{review.warning}</p>}
-                  <p className="font-semibold break-words">{review.title}</p><p className="whitespace-pre-wrap break-words text-sm">{review.description}</p>
-                  <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={reviewed} disabled={busy} onChange={e=>setReviewed(e.target.checked)}/>I approve this exact preview and confirm it contains no private details I do not want shared.</label>
-                </div>}
+
+                </div>
+
+                <p className="text-xs leading-5 text-(--muted)">
+
+                  {privacy === "open" &&
+                    "Keep useful business details while removing personal identifiers."}
+
+                  {privacy === "masked" &&
+                    "Remove personal identifiers and generalize sensitive business details."}
+
+                  {privacy === "very_masked" &&
+                    "Remove most business identifiers and sensitive information."}
+
+                </p>
+
+                <button
+                  type="button"
+                  disabled={!canGenerateReview}
+                  onClick={generateReview}
+
+                  className="flex items-center gap-2 rounded-full bg-(--ink) px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                >
+
+                  {reviewLoading && (
+                    <span className="h-3 w-3 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                  )}
+
+                  {reviewLoading
+                    ? "Preparing preview..."
+                    : review
+                      ? "Regenerate privacy preview"
+                      : "Generate privacy preview"}
+
+                </button>
+
+                {/* Exact preview */}
+
+                {review && (
+
+                  <div className="space-y-2 rounded-lg border border-(--border) bg-(--subtle) p-3">
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+
+                      <p className="text-xs font-semibold">
+                        Exact public preview
+                      </p>
+
+                      {review.aiApplied && (
+
+                        <span className="text-[10px] font-semibold text-(--accent)">
+                          AI masking applied
+                        </span>
+
+                      )}
+
+                    </div>
+
+                    {review.warning && (
+
+                      <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-800">
+                        {review.warning}
+                      </p>
+
+                    )}
+
+                    {reviewExpired && (
+
+                      <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-800">
+                        Preview expired. Generate it again before posting.
+                      </p>
+
+                    )}
+
+                    <div className="flex flex-wrap gap-1.5">
+
+                      {review.platforms.map((item) => (
+                        <span key={`platform-${item}`} className="rounded-full bg-(--surface) px-2 py-1 text-[10px]">
+                          {item}
+                        </span>
+                      ))}
+
+                      {review.topics.map((item) => (
+                        <span key={`topic-${item}`} className="rounded-full bg-(--surface) px-2 py-1 text-[10px]">
+                          {item}
+                        </span>
+                      ))}
+
+                      <span className="rounded-full bg-(--surface) px-2 py-1 text-[10px]">
+                        {displayName}
+                      </span>
+
+                    </div>
+
+                    <h3 className="break-words text-sm font-semibold">
+                      {review.title}
+                    </h3>
+
+                    <p className="whitespace-pre-wrap break-words text-sm leading-6 text-(--muted)">
+                      {review.description}
+                    </p>
+
+                    {/* Privacy confirmation */}
+
+                    <label className="flex cursor-pointer items-start gap-2 border-t border-(--border) pt-3">
+
+                      <input
+                        type="checkbox"
+                        checked={reviewed}
+                        disabled={busy || reviewExpired}
+
+                        onChange={(e) => {
+                          setReviewed(e.target.checked);
+                          setMessage("");
+                        }}
+
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#34785a]"
+                      />
+
+                      <span className="text-xs leading-5 text-(--muted)">
+                        I approve this exact preview and
+                        confirm it contains no private
+                        information that I do not want
+                        shared.
+                      </span>
+
+                    </label>
+
+                  </div>
+
+                )}
+
               </section>
 
               {/* Error message */}
@@ -992,11 +1463,11 @@ export default function AskPage() {
 
             </div>
 
-            {/* Compact footer */}
+            {/* Footer */}
 
-            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e5e9e2] bg-[#fafbf9] px-4 py-2.5">
+            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-(--border) bg-(--subtle) px-4 py-2.5">
 
-              <div className="flex items-center gap-1.5 text-[11px] text-[#64756a]">
+              <div className="flex items-center gap-1.5 text-[11px] text-(--muted)">
 
                 <svg
                   width="14"
@@ -1023,7 +1494,7 @@ export default function AskPage() {
 
                 <Link
                   href="/home"
-                  className="rounded-full px-3 py-2 text-xs font-medium text-[#64756a] hover:bg-[#edf3e8]"
+                  className="rounded-full px-3 py-2 text-xs font-medium text-(--muted) hover:bg-(--subtle)"
                 >
                   Cancel
                 </Link>
@@ -1031,7 +1502,8 @@ export default function AskPage() {
                 <button
                   type="submit"
                   disabled={!canPost}
-                  className="flex items-center gap-2 rounded-full bg-[#102e25] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#285b47] disabled:cursor-not-allowed disabled:opacity-40"
+
+                  className="flex items-center gap-2 rounded-full bg-(--ink) px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-(--ink) disabled:cursor-not-allowed disabled:opacity-40"
                 >
 
                   {loading && (
@@ -1052,14 +1524,14 @@ export default function AskPage() {
 
         )}
 
-        {/* Minimal guidelines */}
+        {/* Guidelines */}
 
-        <p className="mt-2 text-center text-[11px] text-[#879389]">
+        <p className="mt-2 text-center text-[11px] text-(--muted)">
           Be specific. Be respectful. Protect your privacy.
         </p>
 
       </div>
 
-    </PageShell>
+    </div>
   );
 }
