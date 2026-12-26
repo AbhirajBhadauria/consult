@@ -23,6 +23,7 @@ try {
   const design = await server.ssrLoadModule("/src/ui/design.tsx");
   const profile = await server.ssrLoadModule("/src/ui/Profile.tsx");
   const ask = await server.ssrLoadModule("/src/ui/Ask.tsx");
+  const voice = await server.ssrLoadModule("/src/components/VoiceDictation.tsx");
   const notices = await server.ssrLoadModule("/src/ui/Notifications.tsx");
   const admin = await server.ssrLoadModule("/src/ui/Admin.tsx");
   const render = (component, props = {}) => renderToStaticMarkup(
@@ -39,6 +40,8 @@ try {
     [community.Library, {}, "Search library"],
     [community.Library, { publicView: true }, "Public knowledge library"],
     [ask.default, {}, "Write your question"],
+    [ask.default, {}, "Voice language"],
+    [voice.default, { onTranscript() {} }, "Voice typing is unavailable"],
     [profile.Onboarding, {}, "Tell us about your business"],
     [profile.Profile, {}, "My profile"],
     [notices.default, {}, "Notifications"],
@@ -50,7 +53,12 @@ try {
     assert.ok(render(Component, props).includes(expected), "Missing " + expected);
     console.log("PASS: " + expected);
   }
-  console.log(`Passed ${tests.length} screen-render checks.`);
+  globalThis.window.SpeechRecognition = class {};
+  const supported = render(voice.default, { onTranscript() {} });
+  assert.ok(supported.includes("English (India)") && supported.includes("Hindi (India)"));
+  assert.ok(!supported.includes("Voice typing is unavailable"));
+  console.log("PASS: supported browser voice control");
+  console.log(`Passed ${tests.length + 1} screen-render checks.`);
 } finally {
   await server.close();
 }

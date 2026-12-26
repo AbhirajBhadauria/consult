@@ -86,6 +86,10 @@ The existing screens now use the real onboarding endpoint and reviewed publishin
 - WhatsApp: set optional worker variables from `backend/.env.example` only in the separate trusted worker environment. Use approved generic message templates and the provider's supported Graph API version. Set the service role key **only** in that worker. Run `npm run build && npm run worker:whatsapp` on a scheduler; the job claims a bounded batch, retries failures, and records provider acceptance, not confirmed recipient delivery. Without provider credentials the worker is disabled. No test messages are sent automatically. The queue supports revocable opt-in preferences.
 - Deploy the React frontend and Express backend together, or run locally after pulling. Old cached frontend builds use the deliberately disabled unreviewed post RPC and must be refreshed.
 
+## Voice dictation
+
+On the Ask page and in the discussion answer editor, choose English (India) or Hindi (India), select **Speak**, grant microphone access, then stop and insert the transcript. You can edit the text before posting or using AI writing help. Browser dictation needs no additional Consult API key, works on localhost or HTTPS in supported browsers, and may send audio to the browser's speech recognition service. Availability and accuracy vary, particularly for mixed-language speech. If speech recognition is unavailable, use typing or the existing optional server transcription on Ask (requires the configured OpenAI API key).
+
 ## Validation
 
 ```sh
