@@ -44,7 +44,7 @@ type Question = {
   solution_date: string | null;
 };
 
-type Status = "all" | "replies";
+type Status = "my_questions" | "received_replies" | "my_answers";
 type Sort = "latest" | "popular" | "discussed";
 
 /* =========================
@@ -76,14 +76,9 @@ const statusTabs: {
   value: Status;
   label: string;
 }[] = [
-  {
-    value: "all",
-    label: "All discussions",
-  },
-  {
-    value: "replies",
-    label: "Replies",
-  },
+  { value: "my_questions", label: "My Questions" },
+  { value: "received_replies", label: "Received Replies" },
+  { value: "my_answers", label: "My Answers" },
 ];
 
 const selectClass =
@@ -439,7 +434,7 @@ export default function LibraryPage() {
   const [topic, setTopic] = useState("all");
 
   const [status, setStatus] =
-    useState<Status>("all");
+    useState<Status>("my_questions");
 
   const [sort, setSort] =
     useState<Sort>("latest");
@@ -663,7 +658,6 @@ export default function LibraryPage() {
     setQuery("");
     setPlatform("all");
     setTopic("all");
-    setStatus("all");
     setSort("latest");
     setPage(0);
   }
@@ -686,7 +680,6 @@ export default function LibraryPage() {
     search.trim().length > 0 ||
     platform !== "all" ||
     topic !== "all" ||
-    status !== "all" ||
     sort !== "latest";
 
   const filterCount =
@@ -748,7 +741,7 @@ export default function LibraryPage() {
               </h1>
 
               <p className="mt-1 text-xs leading-5 text-(--muted)">
-                Real questions. Practical answers.
+                Your questions, received replies and answers.
               </p>
 
             </div>
@@ -951,7 +944,7 @@ export default function LibraryPage() {
           <div
             role="group"
             aria-label="Library view"
-            className="flex items-center gap-3 border-b border-(--border) sm:gap-5"
+            className="flex items-center gap-2 overflow-x-auto border-b border-(--border) sm:gap-5"
           >
 
             {statusTabs.map((tab) => (
@@ -963,7 +956,7 @@ export default function LibraryPage() {
                   setStatus(tab.value);
                   setPage(0);
                 }}
-                className={`relative whitespace-nowrap px-0.5 py-2.5 text-xs font-semibold sm:text-sm ${
+                className={`relative shrink-0 whitespace-nowrap px-0.5 py-2.5 text-xs font-semibold sm:text-sm ${
                   status === tab.value
                     ? "text-(--foreground)"
                     : "text-(--muted) hover:text-(--accent)"
@@ -988,7 +981,7 @@ export default function LibraryPage() {
               onClick={() =>
                 setRefresh((previous) => previous + 1)
               }
-              className="ml-auto rounded-lg p-2 text-(--muted) hover:bg-(--subtle) disabled:opacity-40"
+              className="ml-auto shrink-0 rounded-lg p-2 text-(--muted) hover:bg-(--subtle) disabled:opacity-40"
             >
               <RefreshCw
                 size={16}
@@ -1086,31 +1079,48 @@ export default function LibraryPage() {
                 </div>
 
                 <h2 className="mt-3 text-base font-semibold">
-                  {status === "replies" ? "No replies found" : "No discussions found"}
+                  {hasFilters ? "No matching discussions" : status === "my_questions" ? "No questions yet" : status === "received_replies" ? "No replies received yet" : "No answers given yet"}
                 </h2>
 
                 <p className="mt-1 text-xs leading-5 text-(--muted)">
-                  {status === "replies"
-                    ? "Discussions you reply to will appear here. Try clearing any filters."
-                    : "Try different keywords or explore another topic."}
+                  {hasFilters
+                    ? "Try different keywords or clear your filters."
+                    : status === "my_questions"
+                    ? "Questions you ask will appear here."
+                    : status === "received_replies"
+                    ? "Your questions that receive answers from other sellers will appear here."
+                    : "Discussions you have answered will appear here."}
                 </p>
 
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
 
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="rounded-full border border-(--border) px-4 py-2 text-xs font-semibold"
-                  >
-                    Clear filters
-                  </button>
+                  {hasFilters && (
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="rounded-full border border-(--border) px-4 py-2 text-xs font-semibold"
+                    >
+                      Clear filters
+                    </button>
+                  )}
 
-                  <Link
-                    href="/ask"
-                    className="rounded-full bg-(--ink) px-4 py-2 text-xs font-semibold text-white"
-                  >
-                    Ask a question
-                  </Link>
+                  {status === "my_questions" && (
+                    <Link
+                      href="/ask"
+                      className="rounded-full bg-(--ink) px-4 py-2 text-xs font-semibold text-white"
+                    >
+                      Ask a question
+                    </Link>
+                  )}
+
+                  {status === "my_answers" && (
+                    <Link
+                      href="/matching"
+                      className="rounded-full bg-(--ink) px-4 py-2 text-xs font-semibold text-white"
+                    >
+                      Discover questions
+                    </Link>
+                  )}
 
                 </div>
 
