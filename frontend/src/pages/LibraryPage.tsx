@@ -77,7 +77,7 @@ const statusTabs: {
   label: string;
 }[] = [
   { value: "my_questions", label: "My Questions" },
-  { value: "received_replies", label: "Received Replies" },
+  { value: "received_replies", label: "Advices" },
   { value: "my_answers", label: "My Answers" },
 ];
 
