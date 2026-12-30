@@ -12,7 +12,6 @@ type FeedType = "to_answer" | "like_you";
 type SortType =
   | "relevant"
   | "latest"
-  | "unanswered"
   | "discussed";
 
 type MatchedQuestion = {
@@ -31,11 +30,12 @@ type MatchedQuestion = {
 
 type Props = {
   feed: FeedType;
+  discover?: boolean;
 };
 
 type FeedResult = {
-  feed: FeedType;
-  refresh: number;
+  requestKey: string;
+  hasMore: boolean;
   questions: MatchedQuestion[];
   error: string;
 };
@@ -44,11 +44,13 @@ const sortOptions: {
   value: SortType;
   label: string;
 }[] = [
-  { value: "relevant", label: "For you" },
+  { value: "relevant", label: "Relevant" },
+  { value: "discussed", label: "Most Discussed" },
   { value: "latest", label: "Latest" },
-  { value: "unanswered", label: "Unanswered" },
-  { value: "discussed", label: "Most discussed" },
 ];
+
+const PAGE_SIZE = 20;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const STORAGE_KEY = "consult-saved-questions";
 
@@ -217,11 +219,13 @@ function Icon({
 
 export default function MatchedQuestions({
   feed,
+  discover = false,
 }: Props) {
   const [result, setResult] =
     useState<FeedResult | null>(null);
 
   const [refresh, setRefresh] = useState(0);
+  const [page, setPage] = useState(0);
 
   const [search, setSearch] = useState("");
 
@@ -241,91 +245,61 @@ export default function MatchedQuestions({
 
   const isToAnswer = feed === "to_answer";
 
-  const currentResult =
-    result?.feed === feed &&
-    result.refresh === refresh
-      ? result
-      : null;
-
+  // Home keeps the existing RPC and its "For you" ranking. Discover searches,
+  // sorts and pages across the eligible dataset on the server.
+  const requestKey = JSON.stringify({
+    feed, refresh, discover,
+    sort: discover ? sort : "relevant",
+    page: discover ? page : 0,
+    search: discover ? search.trim() : "",
+    savedIds: discover && showSaved ? saved.filter((id) => UUID.test(id)) : null,
+  });
+  const currentResult = result?.requestKey === requestKey ? result : null;
   const loading = currentResult === null;
-
   const error = currentResult?.error || "";
-
   const questions = currentResult?.questions;
-
-  /* =========================
-     LOAD MATCHED QUESTIONS
-  ========================= */
+  const hasMore = currentResult?.hasMore ?? false;
 
   useEffect(() => {
-    let active = true;
-
+    const controller = new AbortController();
+    const request = JSON.parse(requestKey) as {
+      feed: FeedType; discover: boolean; sort: SortType; page: number;
+      search: string; savedIds: string[] | null;
+    };
     async function loadQuestions() {
       try {
-        const { data, error: fetchError } =
-          await supabase.rpc(
-            "get_matched_questions",
-            {
-              p_feed: feed,
-              p_limit: 20,
-            }
-          );
-
-        if (!active) return;
-
-        if (fetchError) {
-          setResult({
-            feed,
-            refresh,
-            questions: [],
-            error: fetchError.message,
-          });
-
-          return;
-        }
-
-        const rows = Array.isArray(data)
-          ? (data as unknown as MatchedQuestion[])
-          : [];
-
-        const uniqueQuestions = Array.from(
-          new Map(
-            rows
-              .filter(
-                (item) =>
-                  item &&
-                  typeof item.id === "string" &&
-                  typeof item.title === "string"
-              )
-              .map((item) => [item.id, item])
-          ).values()
-        );
-
+        const query = request.discover
+          ? supabase.rpc("get_discover_questions", {
+              p_feed: request.feed, p_sort: request.sort,
+              p_limit: PAGE_SIZE + 1, p_offset: request.page * PAGE_SIZE,
+              p_search: request.search, p_saved_ids: request.savedIds,
+            })
+          : supabase.rpc("get_matched_questions", {
+              p_feed: request.feed, p_limit: PAGE_SIZE,
+            });
+        const { data, error: fetchError } = await query.abortSignal(controller.signal);
+        if (controller.signal.aborted) return;
+        if (fetchError) throw fetchError;
+        const rows = Array.isArray(data) ? data as MatchedQuestion[] : [];
+        const uniqueQuestions = Array.from(new Map(rows
+          .filter((item) => item && typeof item.id === "string" && typeof item.title === "string")
+          .map((item) => [item.id, item])).values());
         setResult({
-          feed,
-          refresh,
-          questions: uniqueQuestions,
-          error: "",
+          requestKey, questions: uniqueQuestions.slice(0, PAGE_SIZE),
+          hasMore: request.discover && rows.length > PAGE_SIZE, error: "",
         });
-
-      } catch {
-        if (!active) return;
-
+      } catch (err) {
+        if (controller.signal.aborted) return;
         setResult({
-          feed,
-          refresh,
-          questions: [],
-          error: "Unable to load recommendations.",
+          requestKey, questions: [], hasMore: false,
+          error: typeof err === "object" && err !== null && "message" in err
+            ? String(err.message) : "Unable to load recommendations.",
         });
       }
     }
-
-    void loadQuestions();
-
-    return () => {
-      active = false;
-    };
-  }, [feed, refresh]);
+    const timer = window.setTimeout(() => void loadQuestions(), request.discover && request.search ? 250 : 0);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [requestKey]);
 
   /* =========================
      RESTORE BOOKMARKS
@@ -378,63 +352,18 @@ export default function MatchedQuestions({
   ========================= */
 
   const filteredQuestions = useMemo(() => {
+    if (discover) return questions || [];
     let items = [...(questions || [])];
-
     const query = search.trim().toLowerCase();
-
     if (query) {
       items = items.filter((item) =>
-        [
-          item.title,
-          item.description,
-          item.platform,
-          item.category,
-          item.topic,
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase()
-          .includes(query)
+        [item.title, item.description, item.platform, item.category, item.topic]
+          .filter(Boolean).join(" ").toLowerCase().includes(query)
       );
     }
-
-    if (showSaved) {
-      items = items.filter((item) =>
-        saved.includes(item.id)
-      );
-    }
-
-    if (sort === "unanswered") {
-      items = items.filter(
-        (item) =>
-          answerCount(item.answer_count) === 0 &&
-          item.status !== "resolved"
-      );
-    }
-
-    items.sort((a, b) => {
-      if (sort === "latest") {
-        return (
-          timestamp(b.created_at) -
-          timestamp(a.created_at)
-        );
-      }
-
-      if (sort === "discussed") {
-        return (
-          answerCount(b.answer_count) -
-          answerCount(a.answer_count)
-        );
-      }
-
-      return (
-        normalizeScore(b.match_score) -
-        normalizeScore(a.match_score)
-      );
-    });
-
-    return items;
-  }, [questions, search, sort, showSaved, saved]);
+    if (showSaved) items = items.filter((item) => saved.includes(item.id));
+    return items.sort((a, b) => normalizeScore(b.match_score) - normalizeScore(a.match_score));
+  }, [questions, search, showSaved, saved, discover]);
 
   /* =========================
      ACTIONS
@@ -443,6 +372,7 @@ export default function MatchedQuestions({
   function refreshFeed() {
     if (loading) return;
 
+    setPage(0);
     setRefresh((previous) => previous + 1);
   }
 
@@ -454,6 +384,7 @@ export default function MatchedQuestions({
       : [...saved, id];
 
     setSaved(next);
+    if (showSaved) setPage(0);
 
     try {
       localStorage.setItem(
@@ -512,6 +443,7 @@ export default function MatchedQuestions({
   }
 
   function resetFilters() {
+    setPage(0);
     setSearch("");
     setSort("relevant");
     setShowSaved(false);
@@ -582,7 +514,8 @@ export default function MatchedQuestions({
           type="search"
           aria-label="Search recommended discussions"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          maxLength={500}
+          onChange={(e) => { setSearch(e.target.value); setPage(0); }}
           placeholder="Search discussions..."
           className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-(--muted)"
         />
@@ -591,7 +524,7 @@ export default function MatchedQuestions({
           <button
             type="button"
             aria-label="Clear search"
-            onClick={() => setSearch("")}
+            onClick={() => { setSearch(""); setPage(0); }}
             className="text-(--muted) hover:text-(--foreground)"
           >
             <Icon name="close" size={14} />
@@ -605,9 +538,10 @@ export default function MatchedQuestions({
           aria-label="Show saved discussions"
           aria-pressed={showSaved}
           title="Saved discussions"
-          onClick={() =>
-            setShowSaved((previous) => !previous)
-          }
+          onClick={() => {
+            setShowSaved((previous) => !previous);
+            setPage(0);
+          }}
           className={`rounded-md p-1 ${
             showSaved
               ? "bg-(--subtle) text-(--accent)"
@@ -628,12 +562,12 @@ export default function MatchedQuestions({
 
         <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
 
-          {sortOptions.map((option) => (
+          {(discover ? sortOptions : [{ value: "relevant" as const, label: "For you" }]).map((option) => (
             <button
               key={option.value}
               type="button"
               aria-pressed={sort === option.value}
-              onClick={() => setSort(option.value)}
+              onClick={() => { setSort(option.value); setPage(0); }}
               className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition ${
                 sort === option.value
                   ? "bg-(--ink) text-white"
@@ -648,7 +582,7 @@ export default function MatchedQuestions({
 
         {!loading && !error && (
           <span className="shrink-0 text-[10px] text-(--muted)">
-            {filteredQuestions.length} matches
+            {filteredQuestions.length} {discover ? "on this page" : "matches"}
           </span>
         )}
 
@@ -666,7 +600,7 @@ export default function MatchedQuestions({
 
           <button
             type="button"
-            onClick={() => setShowSaved(false)}
+            onClick={() => { setShowSaved(false); setPage(0); }}
             className="text-xs text-(--muted)"
           >
             Clear
@@ -753,24 +687,18 @@ export default function MatchedQuestions({
             </div>
 
             <h3 className="mt-2 text-sm font-semibold">
-              {search ||
-              showSaved ||
-              sort === "unanswered"
+              {search || showSaved
                 ? "No matching results"
                 : "No recommendations yet"}
             </h3>
 
             <p className="mt-1 text-xs leading-5 text-(--muted)">
-              {search ||
-              showSaved ||
-              sort === "unanswered"
+              {search || showSaved
                 ? "Try changing your search or filters."
                 : "New discussions will appear as the community grows."}
             </p>
 
-            {search ||
-            showSaved ||
-            sort === "unanswered" ? (
+            {search || showSaved ? (
 
               <button
                 type="button"
@@ -910,7 +838,7 @@ export default function MatchedQuestions({
                 <div>
 
                   <p
-                    className={`whitespace-pre-wrap break-words text-xs leading-5 text-[#64756a] ${
+                    className={`whitespace-pre-wrap break-words text-xs leading-5 text-(--muted) ${
                       isExpanded ? "" : "line-clamp-2"
                     }`}
                   >
@@ -988,7 +916,7 @@ export default function MatchedQuestions({
 
                 <Link
                   href={`/thread/${question.id}`}
-                  className="flex items-center gap-1.5 rounded-full bg-[#f3f5f1] px-2.5 py-1.5 text-[11px] font-medium text-(--muted) hover:bg-(--subtle)"
+                  className="flex items-center gap-1.5 rounded-full bg-(--subtle) px-2.5 py-1.5 text-[11px] font-medium text-(--muted) hover:bg-(--subtle)"
                 >
 
                   <Icon name="message" size={14} />
@@ -1014,7 +942,7 @@ export default function MatchedQuestions({
                   onClick={() =>
                     toggleSave(question.id)
                   }
-                  className={`flex items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-medium hover:bg-[#edf3e8] ${
+                  className={`flex items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-medium hover:bg-(--subtle) ${
                     isSaved
                       ? "bg-(--subtle) text-(--accent)"
                       : "text-(--muted)"
@@ -1074,25 +1002,31 @@ export default function MatchedQuestions({
           );
         })}
 
-      {/* End of feed */}
-
-      {!loading &&
-        !error &&
-        filteredQuestions.length > 0 && (
-
-          <div className="flex items-center gap-3 py-2">
-
-            <div className="flex-1 border-t border-(--border)" />
-
-            <span className="text-[10px] text-(--muted)">
-              You&apos;re all caught up
-            </span>
-
-            <div className="flex-1 border-t border-(--border)" />
-
-          </div>
-
-        )}
+      {/* Pagination is server-side on Discover; Home retains its original feed. */}
+      {discover && !loading && !error && (page > 0 || hasMore) && (
+        <nav aria-label="Discussion pages" className="flex items-center justify-between gap-2 py-2">
+          <button type="button" disabled={page === 0}
+            onClick={() => setPage((value) => Math.max(0, value - 1))}
+            className="rounded-full border border-(--border) px-3 py-2 text-xs font-medium disabled:opacity-40">
+            Previous
+          </button>
+          <span className="text-xs text-(--muted)">Page {page + 1}</span>
+          <button type="button" disabled={!hasMore}
+            onClick={() => setPage((value) => value + 1)}
+            className="rounded-full border border-(--border) px-3 py-2 text-xs font-medium disabled:opacity-40">
+            Next
+          </button>
+        </nav>
+      )}
+      {!loading && !error && !hasMore && filteredQuestions.length > 0 && (
+        <div className="flex items-center gap-3 py-2">
+          <div className="flex-1 border-t border-(--border)" />
+          <span className="text-[10px] text-(--muted)">
+            {discover ? "End of results" : "You're all caught up"}
+          </span>
+          <div className="flex-1 border-t border-(--border)" />
+        </div>
+      )}
 
       {/* Toast notification */}
 

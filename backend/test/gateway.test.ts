@@ -27,6 +27,15 @@ test("Express health, Supabase auth/data gateway, access controls and error prop
     assert.equal(req.get("authorization"),"Bearer user-token");
     res.json([{id:"question"}]);
   });
+  const discoverArgs = {
+    p_feed: "like_you", p_sort: "discussed", p_limit: 21,
+    p_offset: 20, p_search: "returns", p_saved_ids: null,
+  };
+  upstream.post("/rest/v1/rpc/get_discover_questions", (req,res) => {
+    assert.equal(req.get("authorization"), "Bearer user-token");
+    assert.deepEqual(req.body, discoverArgs);
+    res.json([{id:"discover-question", answer_count: 5}]);
+  });
   const start = (app: express.Express) => new Promise<ReturnType<typeof app.listen>>(resolve => {
     const server = app.listen(0,"127.0.0.1",()=>resolve(server));
   });
@@ -47,6 +56,12 @@ test("Express health, Supabase auth/data gateway, access controls and error prop
     assert.deepEqual(profile.data,[{id:"example"}]);
     const questions = await userClient.rpc("get_questions");
     assert.deepEqual(questions.data,[{id:"question"}]);
+    const discover = await userClient.rpc("get_discover_questions", discoverArgs);
+    assert.deepEqual(discover.data, [{id:"discover-question", answer_count: 5}]);
+    assert.equal((await fetch(base+"/supabase/rest/v1/rpc/get_discover_questions", {
+      method:"POST", headers:{"content-profile":"consult_private","content-type":"application/json"},
+      body:JSON.stringify(discoverArgs),
+    })).status,403);
     assert.equal((await fetch(base+"/supabase/auth/v1/admin/users")).status,404);
     assert.equal((await fetch(base+"/supabase/rest/v1/rpc/unknown",{method:"POST"})).status,404);
     assert.equal((await fetch(base+"/api/ai/improve",{method:"POST",headers:{"content-type":"application/json"},body:"{}"})).status,401);

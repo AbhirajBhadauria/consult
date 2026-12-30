@@ -13,6 +13,7 @@ const rpcNames = new Set([
   "toggle_me_too",
   "accept_answer",
   "get_matched_questions",
+  "get_discover_questions",
   "find_similar_questions",
   "get_library_questions",
   "get_notifications",
