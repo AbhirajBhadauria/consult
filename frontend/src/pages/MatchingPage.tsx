@@ -25,9 +25,7 @@ type IconName =
   | "arrow"
   | "message"
   | "users"
-  | "home"
-  | "plus"
-  | "library";
+  | "plus";
 
 function Icon({
   name,
@@ -71,13 +69,6 @@ function Icon({
         </>
       )}
 
-      {name === "home" && (
-        <>
-          <path d="m3 10 9-7 9 7v10H3Z" />
-          <path d="M9 20v-7h6v7" />
-        </>
-      )}
-
       {name === "plus" && (
         <>
           <path d="M12 5v14" />
@@ -85,13 +76,7 @@ function Icon({
         </>
       )}
 
-      {name === "library" && (
-        <>
-          <path d="M4 4h5v16H4z" />
-          <path d="M9 4h5v16H9z" />
-          <path d="m15 5 4-1 4 15-4 1z" />
-        </>
-      )}
+
     </svg>
   );
 }
@@ -123,39 +108,6 @@ export default function MatchingPage() {
               .
             </span>
           </Link>
-
-          {/* Desktop navigation */}
-
-          <nav
-            aria-label="Main navigation"
-            className="ml-6 hidden items-center gap-1 md:flex"
-          >
-
-            <Link
-              href="/home"
-              className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-(--muted) hover:bg-[#f0f3ed] hover:text-(--foreground)"
-            >
-              <Icon name="home" size={15} />
-              Community
-            </Link>
-
-            <span
-              aria-current="page"
-              className="flex items-center gap-1.5 rounded-lg bg-(--subtle) px-3 py-2 text-xs font-semibold text-(--accent)"
-            >
-              <Icon name="users" size={15} />
-              Recommended
-            </span>
-
-            <Link
-              href="/library"
-              className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-(--muted) hover:bg-[#f0f3ed] hover:text-(--foreground)"
-            >
-              <Icon name="library" size={15} />
-              Library
-            </Link>
-
-          </nav>
 
           <div className="ml-auto flex items-center gap-2">
 
@@ -236,7 +188,7 @@ export default function MatchingPage() {
                 onClick={() => setFeed(tab.value)}
                 className={`relative flex min-w-0 items-center justify-center gap-2 px-2 py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#34785a] ${
                   active
-                    ? "bg-[#f5f8f2] text-(--foreground)"
+                    ? "bg-(--subtle) text-(--foreground)"
                     : "text-(--muted) hover:bg-(--subtle) hover:text-(--foreground)"
                 }`}
               >
@@ -288,6 +240,7 @@ export default function MatchingPage() {
           <MatchedQuestions
             key={feed}
             feed={feed}
+            discover
           />
 
         </div>
