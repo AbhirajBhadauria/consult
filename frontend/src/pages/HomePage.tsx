@@ -17,13 +17,13 @@ import { useTheme } from "@/lib/theme";
 import NotificationBell from "@/components/NotificationBell";
 import MatchedQuestions from "@/components/MatchedQuestions";
 
-type Feed = "to_answer" | "like_you";
+
 
 export default function HomePage() {
   const router = useRouter();
   const { dark, toggleTheme } = useTheme();
 
-  const [feed, setFeed] = useState<Feed>("to_answer");
+  
   const [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -293,31 +293,10 @@ export default function HomePage() {
 
             </div>
 
-            <div className="consult-tabs">
-
-              <button
-                className={feed === "to_answer" ? "active" : ""}
-                aria-pressed={feed === "to_answer"}
-                onClick={() => setFeed("to_answer")}
-              >
-                To Answer
-              </button>
-
-              <button
-                className={feed === "like_you" ? "active" : ""}
-                aria-pressed={feed === "like_you"}
-                onClick={() => setFeed("like_you")}
-              >
-                Like You
-              </button>
-
-            </div>
+            
 
             <div className="consult-feed">
-              <MatchedQuestions
-                key={feed}
-                feed={feed}
-              />
+              <MatchedQuestions feed="all" />
             </div>
 
           </section>

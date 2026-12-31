@@ -7,12 +7,11 @@ import {
 import Link from "@/lib/routing";
 import { supabase } from "@/lib/supabase";
 
-type FeedType = "to_answer" | "like_you";
+type FeedType = "to_answer" | "like_you" | "all";
 
 type SortType =
   | "relevant"
   | "latest"
-  | "unanswered"
   | "discussed";
 
 type MatchedQuestion = {
@@ -45,9 +44,8 @@ const sortOptions: {
   label: string;
 }[] = [
   { value: "relevant", label: "For you" },
-  { value: "latest", label: "Latest" },
-  { value: "unanswered", label: "Unanswered" },
-  { value: "discussed", label: "Most discussed" },
+
+
 ];
 
 const STORAGE_KEY = "consult-saved-questions";
@@ -262,14 +260,30 @@ export default function MatchedQuestions({
 
     async function loadQuestions() {
       try {
-        const { data, error: fetchError } =
-          await supabase.rpc(
-            "get_matched_questions",
-            {
-              p_feed: feed,
+        const feeds: ("to_answer" | "like_you")[] =
+          feed === "all"
+            ? ["to_answer", "like_you"]
+            : [feed];
+
+        const responses = await Promise.all(
+          feeds.map((item) =>
+            supabase.rpc("get_matched_questions", {
+              p_feed: item,
               p_limit: 20,
-            }
-          );
+            })
+          )
+        );
+
+        const fetchError = responses.find(
+          (response) => response.error
+        )?.error;
+
+        const data = responses.flatMap(
+          (response) =>
+            Array.isArray(response.data)
+              ? response.data
+              : []
+        );
 
         if (!active) return;
 
@@ -404,13 +418,7 @@ export default function MatchedQuestions({
       );
     }
 
-    if (sort === "unanswered") {
-      items = items.filter(
-        (item) =>
-          answerCount(item.answer_count) === 0 &&
-          item.status !== "resolved"
-      );
-    }
+
 
     items.sort((a, b) => {
       if (sort === "latest") {
@@ -528,31 +536,8 @@ export default function MatchedQuestions({
       className="space-y-3 text-(--foreground)"
     >
 
-      {/* Compact header */}
-
-      <div className="flex items-center gap-2">
-
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-(--subtle) text-(--accent)">
-          <Icon
-            name={isToAnswer ? "message" : "users"}
-            size={19}
-          />
-        </div>
-
-        <div className="min-w-0 flex-1">
-
-          <h2 className="text-lg font-bold tracking-tight">
-            {isToAnswer ? "To Answer" : "Like You"}
-          </h2>
-
-          <p className="text-[11px] text-(--muted)">
-            {isToAnswer
-              ? "Share your experience. Help other sellers."
-              : "Discover discussions from sellers like you."}
-          </p>
-
-        </div>
-
+      {/* Refresh feed */}
+      <div className="flex justify-end">
         <button
           type="button"
           disabled={loading}
@@ -754,23 +739,20 @@ export default function MatchedQuestions({
 
             <h3 className="mt-2 text-sm font-semibold">
               {search ||
-              showSaved ||
-              sort === "unanswered"
+              showSaved
                 ? "No matching results"
                 : "No recommendations yet"}
             </h3>
 
             <p className="mt-1 text-xs leading-5 text-(--muted)">
               {search ||
-              showSaved ||
-              sort === "unanswered"
+              showSaved
                 ? "Try changing your search or filters."
                 : "New discussions will appear as the community grows."}
             </p>
 
             {search ||
-            showSaved ||
-            sort === "unanswered" ? (
+            showSaved ? (
 
               <button
                 type="button"
@@ -780,16 +762,7 @@ export default function MatchedQuestions({
                 Clear filters
               </button>
 
-            ) : (
-
-              <Link
-                href="/ask"
-                className="mt-3 inline-block rounded-full bg-(--ink) px-4 py-2 text-xs font-semibold text-white"
-              >
-                Ask a question
-              </Link>
-
-            )}
+            ) : null}
 
           </div>
 
