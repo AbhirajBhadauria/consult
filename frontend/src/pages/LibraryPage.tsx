@@ -7,9 +7,6 @@ import { useRouter } from "@/lib/routing";
 import {
   BookOpen,
   Search,
-  Plus,
-  Home,
-  Users,
   UserRound,
   MessageSquare,
   ThumbsUp,
@@ -18,15 +15,12 @@ import {
   ArrowUpRight,
   RefreshCw,
   SlidersHorizontal,
-  Clock,
   X,
   ChevronLeft,
   ChevronRight,
   Bookmark,
-  Menu,
   CircleAlert,
   Share2,
-  Lightbulb,
 } from "lucide-react";
 
 import { supabase } from "@/lib/supabase";
@@ -50,7 +44,7 @@ type Question = {
   solution_date: string | null;
 };
 
-type Status = "all" | "open" | "resolved";
+type Status = "my_questions" | "received_replies" | "my_answers";
 type Sort = "latest" | "popular" | "discussed";
 
 /* =========================
@@ -78,45 +72,13 @@ const topics = [
   "Other",
 ];
 
-const navigation = [
-  {
-    label: "Community",
-    href: "/home",
-    icon: Home,
-  },
-  {
-    label: "Discover",
-    href: "/matching",
-    icon: Users,
-  },
-  {
-    label: "Knowledge Library",
-    href: "/library",
-    icon: BookOpen,
-  },
-  {
-    label: "My Profile",
-    href: "/onboarding",
-    icon: UserRound,
-  },
-];
-
 const statusTabs: {
   value: Status;
   label: string;
 }[] = [
-  {
-    value: "all",
-    label: "All discussions",
-  },
-  {
-    value: "resolved",
-    label: "Resolved",
-  },
-  {
-    value: "open",
-    label: "Open",
-  },
+  { value: "my_questions", label: "My Questions" },
+  { value: "received_replies", label: "Advices" },
+  { value: "my_answers", label: "My Answers" },
 ];
 
 const selectClass =
@@ -472,7 +434,7 @@ export default function LibraryPage() {
   const [topic, setTopic] = useState("all");
 
   const [status, setStatus] =
-    useState<Status>("all");
+    useState<Status>("my_questions");
 
   const [sort, setSort] =
     useState<Sort>("latest");
@@ -485,9 +447,6 @@ export default function LibraryPage() {
   const [error, setError] = useState("");
 
   const [showFilters, setShowFilters] =
-    useState(false);
-
-  const [mobileMenu, setMobileMenu] =
     useState(false);
 
   const [saved, setSaved] = useState<string[]>([]);
@@ -699,7 +658,6 @@ export default function LibraryPage() {
     setQuery("");
     setPlatform("all");
     setTopic("all");
-    setStatus("all");
     setSort("latest");
     setPage(0);
   }
@@ -707,7 +665,6 @@ export default function LibraryPage() {
   function chooseTopic(value: string) {
     setTopic(value);
     setPage(0);
-    setMobileMenu(false);
   }
 
   function changePage(nextPage: number) {
@@ -723,7 +680,6 @@ export default function LibraryPage() {
     search.trim().length > 0 ||
     platform !== "all" ||
     topic !== "all" ||
-    status !== "all" ||
     sort !== "latest";
 
   const filterCount =
@@ -746,22 +702,6 @@ export default function LibraryPage() {
 
         <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-3 px-3 sm:px-5">
 
-          <button
-            type="button"
-            aria-label="Toggle navigation"
-            aria-expanded={mobileMenu}
-            onClick={() =>
-              setMobileMenu((previous) => !previous)
-            }
-            className="rounded-lg p-1.5 text-(--muted) hover:bg-(--subtle) lg:hidden"
-          >
-            {mobileMenu ? (
-              <X size={21} />
-            ) : (
-              <Menu size={21} />
-            )}
-          </button>
-
           <Link
             href="/home"
             className="shrink-0 text-[27px] font-semibold leading-none tracking-[-0.07em]"
@@ -770,59 +710,9 @@ export default function LibraryPage() {
             <span className="text-(--accent)">.</span>
           </Link>
 
-          <nav
-            aria-label="Main navigation"
-            className="ml-5 hidden items-center gap-1 md:flex"
-          >
-
-            {navigation.slice(0, 3).map((item) => {
-              const Icon = item.icon;
-
-              const active =
-                item.href === "/library";
-
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={
-                    active ? "page" : undefined
-                  }
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium ${
-                    active
-                      ? "bg-(--subtle) text-(--accent)"
-                      : "text-(--muted) hover:bg-(--subtle)"
-                  }`}
-                >
-                  <Icon size={16} />
-
-                  {item.href === "/library"
-                    ? "Library"
-                    : item.label}
-                </Link>
-              );
-            })}
-
-          </nav>
-
           <div className="ml-auto flex items-center gap-2">
               <ThemeToggle />
 
-
-            <Link
-              href="/ask"
-              className="flex items-center gap-1 rounded-full bg-(--ink) px-3 py-2 text-xs font-semibold text-white hover:bg-(--ink) sm:px-4"
-            >
-              <Plus size={16} />
-
-              <span className="hidden sm:inline">
-                Ask question
-              </span>
-
-              <span className="sm:hidden">
-                Ask
-              </span>
-            </Link>
 
             <Link
               href="/onboarding"
@@ -836,140 +726,9 @@ export default function LibraryPage() {
 
         </div>
 
-        {/* MOBILE MENU */}
-
-        {mobileMenu && (
-          <nav
-            aria-label="Mobile navigation"
-            className="space-y-1 border-t border-(--border) bg-(--surface) p-3 lg:hidden"
-          >
-            {navigation.map((item) => {
-              const Icon = item.icon;
-
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenu(false)}
-                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm ${
-                    item.href === "/library"
-                      ? "bg-(--subtle) font-semibold text-(--accent)"
-                      : "text-(--muted) hover:bg-(--subtle)"
-                  }`}
-                >
-                  <Icon size={17} />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        )}
-
       </header>
 
-      {/* =========================
-          RESPONSIVE PAGE GRID
-      ========================= */}
-
-      <div className="mx-auto grid max-w-[1440px] items-start gap-4 px-3 py-3 sm:px-5 lg:grid-cols-[195px_minmax(0,1fr)] xl:grid-cols-[205px_minmax(0,1fr)_245px]">
-
-        {/* =========================
-            LEFT SIDEBAR
-        ========================= */}
-
-        <aside className="hidden lg:sticky lg:top-[68px] lg:block">
-
-          <div className="border-r border-(--border) pr-3">
-
-            <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-(--muted)">
-              Workspace
-            </p>
-
-            <nav
-              aria-label="Workspace"
-              className="space-y-1"
-            >
-              {navigation.map((item) => {
-                const Icon = item.icon;
-
-                const active =
-                  item.href === "/library";
-
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={
-                      active ? "page" : undefined
-                    }
-                    className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-medium ${
-                      active
-                        ? "bg-(--subtle) font-semibold text-(--foreground)"
-                        : "text-(--muted) hover:bg-(--subtle)"
-                    }`}
-                  >
-                    <Icon
-                      size={17}
-                      className="shrink-0"
-                    />
-
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-
-            <div className="my-3 border-t border-(--border)" />
-
-            <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-(--muted)">
-              Explore topics
-            </p>
-
-            <div className="space-y-0.5">
-
-              {["all", ...topics].map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={topic === item}
-                  onClick={() => chooseTopic(item)}
-                  className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs ${
-                    topic === item
-                      ? "bg-(--subtle) font-semibold text-(--foreground)"
-                      : "text-(--muted) hover:bg-(--subtle)"
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                      topic === item
-                        ? "bg-(--accent)"
-                        : "bg-[#c7d2c4]"
-                    }`}
-                  />
-
-                  {item === "all"
-                    ? "All topics"
-                    : item}
-                </button>
-              ))}
-
-            </div>
-
-            <div className="my-3 border-t border-(--border)" />
-
-            <p className="px-3 text-[10px] leading-5 text-(--muted)">
-              Consult · Seller Community
-            </p>
-
-          </div>
-
-        </aside>
-
-        {/* =========================
-            CENTER FEED
-        ========================= */}
-
-        <main className="mx-auto w-full min-w-0 max-w-3xl space-y-3">
+      <main className="mx-auto w-full min-w-0 max-w-3xl space-y-3 px-3 py-4 sm:px-5 sm:py-6">
 
           {/* COMPACT PAGE HEADING */}
 
@@ -978,11 +737,11 @@ export default function LibraryPage() {
             <div>
 
               <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">
-                Knowledge Library
+                My Library
               </h1>
 
               <p className="mt-1 text-xs leading-5 text-(--muted)">
-                Real questions. Practical answers.
+                Your questions, received replies and answers.
               </p>
 
             </div>
@@ -1184,8 +943,8 @@ export default function LibraryPage() {
 
           <div
             role="group"
-            aria-label="Discussion status"
-            className="flex items-center gap-3 border-b border-(--border) sm:gap-5"
+            aria-label="Library view"
+            className="flex items-center gap-2 overflow-x-auto border-b border-(--border) sm:gap-5"
           >
 
             {statusTabs.map((tab) => (
@@ -1197,7 +956,7 @@ export default function LibraryPage() {
                   setStatus(tab.value);
                   setPage(0);
                 }}
-                className={`relative whitespace-nowrap px-0.5 py-2.5 text-xs font-semibold sm:text-sm ${
+                className={`relative shrink-0 whitespace-nowrap px-0.5 py-2.5 text-xs font-semibold sm:text-sm ${
                   status === tab.value
                     ? "text-(--foreground)"
                     : "text-(--muted) hover:text-(--accent)"
@@ -1222,7 +981,7 @@ export default function LibraryPage() {
               onClick={() =>
                 setRefresh((previous) => previous + 1)
               }
-              className="ml-auto rounded-lg p-2 text-(--muted) hover:bg-(--subtle) disabled:opacity-40"
+              className="ml-auto shrink-0 rounded-lg p-2 text-(--muted) hover:bg-(--subtle) disabled:opacity-40"
             >
               <RefreshCw
                 size={16}
@@ -1320,30 +1079,48 @@ export default function LibraryPage() {
                 </div>
 
                 <h2 className="mt-3 text-base font-semibold">
-                  No discussions found
+                  {hasFilters ? "No matching discussions" : status === "my_questions" ? "No questions yet" : status === "received_replies" ? "No replies received yet" : "No answers given yet"}
                 </h2>
 
                 <p className="mt-1 text-xs leading-5 text-(--muted)">
-                  Try different keywords or explore
-                  another topic.
+                  {hasFilters
+                    ? "Try different keywords or clear your filters."
+                    : status === "my_questions"
+                    ? "Questions you ask will appear here."
+                    : status === "received_replies"
+                    ? "Your questions that receive answers from other sellers will appear here."
+                    : "Discussions you have answered will appear here."}
                 </p>
 
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
 
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="rounded-full border border-(--border) px-4 py-2 text-xs font-semibold"
-                  >
-                    Clear filters
-                  </button>
+                  {hasFilters && (
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="rounded-full border border-(--border) px-4 py-2 text-xs font-semibold"
+                    >
+                      Clear filters
+                    </button>
+                  )}
 
-                  <Link
-                    href="/ask"
-                    className="rounded-full bg-(--ink) px-4 py-2 text-xs font-semibold text-white"
-                  >
-                    Ask a question
-                  </Link>
+                  {status === "my_questions" && (
+                    <Link
+                      href="/ask"
+                      className="rounded-full bg-(--ink) px-4 py-2 text-xs font-semibold text-white"
+                    >
+                      Ask a question
+                    </Link>
+                  )}
+
+                  {status === "my_answers" && (
+                    <Link
+                      href="/matching"
+                      className="rounded-full bg-(--ink) px-4 py-2 text-xs font-semibold text-white"
+                    >
+                      Discover questions
+                    </Link>
+                  )}
 
                 </div>
 
@@ -1408,230 +1185,18 @@ export default function LibraryPage() {
               </div>
             )}
 
-          {/* MOBILE TOPIC EXPLORER */}
-
-          <section className={`${cardClass} p-3 lg:hidden`}>
-
-            <h2 className="mb-2 text-xs font-semibold">
-              Explore topics
-            </h2>
-
-            <div className="flex flex-wrap gap-1.5">
-
-              {topics.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={topic === item}
-                  onClick={() =>
-                    chooseTopic(
-                      topic === item ? "all" : item
-                    )
-                  }
-                  className={`rounded-full border px-2.5 py-1.5 text-[11px] ${
-                    topic === item
-                      ? "border-(--accent) bg-(--subtle) text-(--accent)"
-                      : "border-(--border) text-(--muted)"
-                  }`}
-                >
-                  {item}
-                </button>
-              ))}
-
-            </div>
-
-          </section>
-
           <footer className="border-t border-(--border) py-3 text-center text-[10px] text-(--muted)">
             Consult · Built for sellers.
           </footer>
 
         </main>
 
-        {/* =========================
-            RIGHT SIDEBAR
-        ========================= */}
-
-        <aside className="hidden space-y-3 xl:sticky xl:top-[68px] xl:block">
-
-          {/* ABOUT LIBRARY */}
-
-          <section className={`${cardClass} overflow-hidden`}>
-
-            <div className="flex items-center gap-2 border-b border-(--border) bg-(--subtle) px-3 py-3">
-
-              <BookOpen
-                size={18}
-                className="text-(--accent)"
-              />
-
-              <h2 className="text-sm font-semibold">
-                About the library
-              </h2>
-
-            </div>
-
-            <div className="space-y-3 p-3">
-
-              <p className="text-xs leading-5 text-(--muted)">
-                Explore real questions and practical
-                solutions shared by online sellers.
-              </p>
-
-              <div className="border-t border-(--border)" />
-
-              <button
-                type="button"
-                onClick={() => {
-                  setStatus("resolved");
-                  setPage(0);
-                }}
-                className="flex w-full items-center gap-2 text-left text-xs font-medium text-(--accent) hover:underline"
-              >
-                <CheckCircle2 size={16} />
-
-                <span className="flex-1">
-                  Browse resolved questions
-                </span>
-
-                <ArrowRight size={13} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setStatus("open");
-                  setPage(0);
-                }}
-                className="flex w-full items-center gap-2 text-left text-xs font-medium text-(--muted) hover:text-(--accent)"
-              >
-                <MessageSquare size={16} />
-
-                <span className="flex-1">
-                  Help other sellers
-                </span>
-
-                <ArrowRight size={13} />
-              </button>
-
-            </div>
-
-          </section>
-
-          {/* SOLUTION FRESHNESS */}
-
-          <section className={`${cardClass} p-3`}>
-
-            <div className="flex items-center gap-2">
-
-              <Clock
-                size={17}
-                className="text-(--accent)"
-              />
-
-              <h2 className="text-xs font-semibold">
-                Solution freshness
-              </h2>
-
-            </div>
-
-            <div className="mt-3 space-y-2.5">
-
-              {[
-                {
-                  title: "Recent",
-                  description: "Within 30 days",
-                  color: "bg-green-600",
-                },
-                {
-                  title: "Older",
-                  description: "31–90 days ago",
-                  color: "bg-amber-500",
-                },
-                {
-                  title: "Verify details",
-                  description: "More than 90 days old",
-                  color: "bg-gray-400",
-                },
-              ].map((item) => (
-                <div
-                  key={item.title}
-                  className="flex items-start gap-2"
-                >
-
-                  <span
-                    className={`mt-1 h-2 w-2 shrink-0 rounded-full ${item.color}`}
-                  />
-
-                  <div>
-
-                    <p className="text-xs font-medium">
-                      {item.title}
-                    </p>
-
-                    <p className="mt-0.5 text-[11px] text-(--muted)">
-                      {item.description}
-                    </p>
-
-                  </div>
-
-                </div>
-              ))}
-
-            </div>
-
-            <p className="mt-3 border-t border-(--border) pt-3 text-[11px] leading-5 text-(--muted)">
-              Marketplace policies can change.
-              Verify important information before
-              applying older solutions.
-            </p>
-
-          </section>
-
-          {/* ASK COMMUNITY */}
-
-          <section className="rounded-xl bg-(--ink) p-4 text-white">
-
-            <Lightbulb
-              size={22}
-              className="text-(--gold)"
-            />
-
-            <h2 className="mt-2 text-base font-semibold">
-              Can&apos;t find an answer?
-            </h2>
-
-            <p className="mt-1 text-xs leading-5 text-green-100">
-              Get practical advice from the seller
-              community.
-            </p>
-
-            <Link
-              href="/ask"
-              className="mt-3 flex items-center justify-center gap-2 rounded-full bg-(--subtle) px-3 py-2.5 text-xs font-semibold text-(--foreground) hover:bg-(--subtle)"
-            >
-              Ask a question
-              <ArrowRight size={14} />
-            </Link>
-
-          </section>
-
-          <div className="px-1 text-[10px] leading-5 text-(--muted)">
-            Built for sellers.
-            <br />
-            Powered by community.
-          </div>
-
-        </aside>
-
-      </div>
-
       {/* TOAST NOTIFICATION */}
 
       {notice && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 z-50 flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 rounded-xl bg-(--ink) px-4 py-3 text-xs text-white"
+          className="fixed bottom-24 left-1/2 z-50 flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 rounded-xl bg-(--ink) px-4 py-3 text-xs text-white"
         >
 
           <span>{notice}</span>
